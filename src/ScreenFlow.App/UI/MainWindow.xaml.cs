@@ -706,6 +706,7 @@ public partial class MainWindow : Window
         if (!_isRecording || _recordingSession == null) return;
 
         _isPaused = !_isPaused;
+        _inputMonitor.SetPaused(_isPaused);
         if (_isPaused)
         {
             _recordingSession.Pause();
@@ -755,8 +756,8 @@ public partial class MainWindow : Window
         _annotationOverlay.SetInteractive(_isDrawingActive);
     }
 
-    private void OnKeyComboPressed(string combo) => _keystrokeOverlay?.ShowKeyCombo(combo);
-    private void OnMouseClicked(int x, int y, bool isRight) => _keystrokeOverlay?.ShowClickRipple(x, y, isRight);
+    private void OnKeyComboPressed(string combo) => Dispatcher.BeginInvoke(() => _keystrokeOverlay?.ShowKeyCombo(combo));
+    private void OnMouseClicked(int x, int y, bool isRight) => Dispatcher.BeginInvoke(() => _keystrokeOverlay?.ShowClickRipple(x, y, isRight));
 
     private void TakeScreenshot()
     {
@@ -954,9 +955,20 @@ public partial class MainWindow : Window
     private void OnLibraryDeleteClick(object sender, RoutedEventArgs e)
     {
         if (sender is not System.Windows.Controls.Button btn || btn.Tag is not string path || !File.Exists(path)) return;
+
+        var res = System.Windows.MessageBox.Show(
+            $"Переместить файл «{Path.GetFileName(path)}» в Корзину?",
+            "Удаление файла — ScreenFlow",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (res != MessageBoxResult.Yes) return;
+
         try
         {
-            File.Delete(path);
+            Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(
+                path,
+                Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
+                Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
             RefreshLibrary();
         }
         catch { }

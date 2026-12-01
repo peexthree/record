@@ -61,17 +61,17 @@ public static class EncoderDetector
     {
         try
         {
-            using var proc = new Process
+            var psi = new ProcessStartInfo
             {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = ffmpegPath,
-                    Arguments = $"-hide_banner -loglevel error -f lavfi -i color=c=black:s=256x256:d=0.04 -c:v {encoderName} -f null -",
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardError = true
-                }
+                FileName = ffmpegPath,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardError = true
             };
+            foreach (var a in new[] { "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black:s=256x256:d=0.04", "-c:v", encoderName, "-f", "null", "-" })
+                psi.ArgumentList.Add(a);
+
+            using var proc = new Process { StartInfo = psi };
 
             proc.Start();
             using var cts = new CancellationTokenSource(3000);

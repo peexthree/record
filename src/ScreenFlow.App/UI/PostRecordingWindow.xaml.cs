@@ -387,14 +387,29 @@ public partial class PostRecordingWindow : Window
 
     private void OnDeleteClick(object sender, RoutedEventArgs e)
     {
+        if (!File.Exists(_result.OutputPath))
+        {
+            Close();
+            return;
+        }
+
+        var res = System.Windows.MessageBox.Show(
+            $"Переместить запись «{Path.GetFileName(_result.OutputPath)}» в Корзину?",
+            "Удаление записи — ScreenFlow",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (res != MessageBoxResult.Yes) return;
+
         _seekTimer.Stop();
         PreviewPlayer.Stop();
         PreviewPlayer.Source = null;
 
         try
         {
-            if (File.Exists(_result.OutputPath))
-                File.Delete(_result.OutputPath);
+            Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(
+                _result.OutputPath,
+                Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
+                Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
         }
         catch { }
 

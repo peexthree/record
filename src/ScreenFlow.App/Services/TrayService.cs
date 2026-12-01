@@ -71,6 +71,17 @@ public sealed class TrayService : IDisposable
 
     private Icon CreateAppIcon()
     {
+        try
+        {
+            var streamInfo = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/app.ico"));
+            if (streamInfo != null)
+            {
+                using var s = streamInfo.Stream;
+                return new Icon(s);
+            }
+        }
+        catch { }
+
         using var bmp = new Bitmap(32, 32);
         using var g = Graphics.FromImage(bmp);
         g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;

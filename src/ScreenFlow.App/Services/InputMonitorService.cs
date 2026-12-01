@@ -55,9 +55,12 @@ public sealed class InputMonitorService : IDisposable
     private LowLevelProc? _mouseProc;
     private nint _kbHook;
     private nint _mouseHook;
+    private volatile bool _isPaused;
 
     public event Action<string>? KeyComboPressed;
     public event Action<int, int, bool>? MouseClicked; // (screenX, screenY, isRightButton)
+
+    public void SetPaused(bool paused) => _isPaused = paused;
 
     public void Start(bool monitorKeys, bool monitorMouse)
     {
@@ -95,7 +98,7 @@ public sealed class InputMonitorService : IDisposable
 
     private nint KeyboardHookCallback(int nCode, nint wParam, nint lParam)
     {
-        if (nCode >= 0 && (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN))
+        if (!_isPaused && nCode >= 0 && (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN))
         {
             var kb = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
             var key = KeyInterop.KeyFromVirtualKey((int)kb.vkCode);
@@ -104,14 +107,15 @@ public sealed class InputMonitorService : IDisposable
             if (key is not (Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift
                 or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin))
             {
-                var parts = new List<string>();
+                var parts = new List<string>(5);
                 if ((GetAsyncKeyState(0x11) & 0x8000) != 0) parts.Add("Ctrl");
                 if ((GetAsyncKeyState(0x12) & 0x8000) != 0) parts.Add("Alt");
                 if ((GetAsyncKeyState(0x10) & 0x8000) != 0) parts.Add("Shift");
                 if ((GetAsyncKeyState(0x5B) & 0x8000) != 0 || (GetAsyncKeyState(0x5C) & 0x8000) != 0) parts.Add("Win");
 
                 parts.Add(FormatKeyName(key));
-                KeyComboPressed?.Invoke(string.Join(" + ", parts));
+                string combo = string.Join(" + ", parts);
+                ThreadPool.QueueUserWorkItem(_ => KeyComboPressed?.Invoke(combo));
             }
         }
         return CallNextHookEx(_kbHook, nCode, wParam, lParam);
@@ -119,10 +123,13 @@ public sealed class InputMonitorService : IDisposable
 
     private nint MouseHookCallback(int nCode, nint wParam, nint lParam)
     {
-        if (nCode >= 0 && (wParam == WM_LBUTTONDOWN || wParam == WM_RBUTTONDOWN))
+        if (!_isPaused && nCode >= 0 && (wParam == WM_LBUTTONDOWN || wParam == WM_RBUTTONDOWN))
         {
             var ms = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
-            MouseClicked?.Invoke(ms.x, ms.y, wParam == WM_RBUTTONDOWN);
+            int x = ms.x;
+            int y = ms.y;
+            bool isRight = wParam == WM_RBUTTONDOWN;
+            ThreadPool.QueueUserWorkItem(_ => MouseClicked?.Invoke(x, y, isRight));
         }
         return CallNextHookEx(_mouseHook, nCode, wParam, lParam);
     }

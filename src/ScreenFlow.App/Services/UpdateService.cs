@@ -58,6 +58,9 @@ public static class UpdateService
             {
                 string name = asset.GetProperty("name").GetString() ?? "";
                 string url = asset.GetProperty("browser_download_url").GetString() ?? "";
+                if (!IsTrustedGitHubUrl(url))
+                    continue;
+
                 if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && name.Contains("Setup", StringComparison.OrdinalIgnoreCase))
                     setupUrl = url;
                 else if (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && name.Contains("Portable", StringComparison.OrdinalIgnoreCase))
@@ -66,6 +69,16 @@ public static class UpdateService
         }
 
         return new UpdateInfo(latest, tagName, notes, setupUrl, portableUrl);
+    }
+
+    private static bool IsTrustedGitHubUrl(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+            return false;
+
+        string host = uri.Host;
+        return host.Equals("github.com", StringComparison.OrdinalIgnoreCase)
+            || host.EndsWith(".githubusercontent.com", StringComparison.OrdinalIgnoreCase);
     }
 
     public static async Task<bool> DownloadAndInstallAsync(UpdateInfo info, IProgress<double>? progress = null)
@@ -97,33 +110,42 @@ public static class UpdateService
 
             string appDir = AppContext.BaseDirectory.TrimEnd('\\');
             string exePath = Path.Combine(appDir, "ScreenFlow.exe");
-            string cmdPath = Path.Combine(Path.GetTempPath(), $"screenflow_update_{Guid.NewGuid():N}.cmd");
             int currentPid = Environment.ProcessId;
 
-            string script = $"""
-                @echo off
-                :waitloop
-                tasklist /FI "PID eq {currentPid}" 2>NUL | find /I "{currentPid}" >NUL
-                if not errorlevel 1 (
-                    timeout /t 1 /nobreak >nul
-                    goto waitloop
-                )
-                xcopy "{extractDir}\*" "{appDir}\" /E /Y /I >nul
-                start "" "{exePath}"
-                rmdir /s /q "{extractDir}" >nul 2>&1
-                del "{zipPath}" >nul 2>&1
-                del "%~f0"
+            // Use PowerShell with environment variables to avoid cmd.exe command injection on special path chars
+            string psScript = """
+                $pidToWait = [int]$env:SF_PID
+                $src = $env:SF_SRC
+                $dst = $env:SF_DST
+                $exe = $env:SF_EXE
+                $zip = $env:SF_ZIP
+                while (Get-Process -Id $pidToWait -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 300 }
+                Copy-Item -Path (Join-Path $src '*') -Destination $dst -Recurse -Force
+                Start-Process -FilePath $exe
+                Remove-Item -Path $src -Recurse -Force -ErrorAction SilentlyContinue
+                Remove-Item -Path $zip -Force -ErrorAction SilentlyContinue
                 """;
-            File.WriteAllText(cmdPath, script);
 
-            Process.Start(new ProcessStartInfo
+            var psi = new ProcessStartInfo
             {
-                FileName = "cmd.exe",
-                Arguments = $"/c \"{cmdPath}\"",
+                FileName = "powershell.exe",
                 WindowStyle = ProcessWindowStyle.Hidden,
                 CreateNoWindow = true,
                 UseShellExecute = false
-            });
+            };
+            psi.ArgumentList.Add("-NoProfile");
+            psi.ArgumentList.Add("-ExecutionPolicy");
+            psi.ArgumentList.Add("Bypass");
+            psi.ArgumentList.Add("-Command");
+            psi.ArgumentList.Add(psScript);
+
+            psi.Environment["SF_PID"] = currentPid.ToString();
+            psi.Environment["SF_SRC"] = extractDir;
+            psi.Environment["SF_DST"] = appDir;
+            psi.Environment["SF_EXE"] = exePath;
+            psi.Environment["SF_ZIP"] = zipPath;
+
+            Process.Start(psi);
             return true;
         }
 

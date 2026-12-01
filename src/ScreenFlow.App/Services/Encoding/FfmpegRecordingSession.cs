@@ -27,6 +27,7 @@ public sealed class FfmpegRecordingSession : IDisposable
     private string _encoderUsed = "libx264";
 
     private volatile bool _isStopped;
+    private int _droppedFrames;
     private readonly Stopwatch _activeDurationSw = new();
 
     public string EncoderUsed => _encoderUsed;
@@ -78,69 +79,64 @@ public sealed class FfmpegRecordingSession : IDisposable
             _ffmpegPath,
             settings.IsAdvancedMode ? settings.EncoderOption : VideoEncoderOption.Auto);
 
-        string videoCodecArgs = BuildVideoCodecArgs(settings, _encoderUsed);
         string scaleFilter = BuildScaleFilter(settings, _captureEngine.FrameWidth, _captureEngine.FrameHeight);
 
-        var args = new List<string>
+        var psi = new ProcessStartInfo
         {
-            "-y",
-            "-hide_banner",
-            "-loglevel warning",
-            $"-f rawvideo -pix_fmt bgra -s {_captureEngine.FrameWidth}x{_captureEngine.FrameHeight} -r {fps} -i -"
+            FileName = _ffmpegPath,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+            RedirectStandardError = true
         };
+
+        AddArgs(psi,
+            "-y", "-hide_banner", "-loglevel", "warning",
+            "-f", "rawvideo", "-pix_fmt", "bgra",
+            "-s", $"{_captureEngine.FrameWidth}x{_captureEngine.FrameHeight}",
+            "-r", fps.ToString(), "-i", "-");
 
         bool hasSeparate = !string.IsNullOrEmpty(audioPipes.SystemPipe) && !string.IsNullOrEmpty(audioPipes.MicPipe);
         bool hasMixed = !string.IsNullOrEmpty(audioPipes.MixedPipe);
 
         if (hasSeparate)
         {
-            args.Add($"-f s16le -ar 48000 -ac 2 -i \"{audioPipes.SystemPipe}\"");
-            args.Add($"-f s16le -ar 48000 -ac 2 -i \"{audioPipes.MicPipe}\"");
+            AddArgs(psi, "-f", "s16le", "-ar", "48000", "-ac", "2", "-i", audioPipes.SystemPipe!);
+            AddArgs(psi, "-f", "s16le", "-ar", "48000", "-ac", "2", "-i", audioPipes.MicPipe!);
         }
         else if (hasMixed)
         {
-            args.Add($"-f s16le -ar 48000 -ac 2 -i \"{audioPipes.MixedPipe}\"");
+            AddArgs(psi, "-f", "s16le", "-ar", "48000", "-ac", "2", "-i", audioPipes.MixedPipe!);
         }
 
         if (!string.IsNullOrEmpty(scaleFilter))
         {
-            args.Add($"-vf \"{scaleFilter}\"");
+            AddArgs(psi, "-vf", scaleFilter);
         }
 
-        args.Add(videoCodecArgs);
+        AddArgs(psi, BuildVideoCodecArgsList(settings, _encoderUsed));
 
         if (hasSeparate)
         {
-            args.Add("-map 0:v -map 1:a -map 2:a -c:a aac -b:a 192k");
+            AddArgs(psi, "-map", "0:v", "-map", "1:a", "-map", "2:a", "-c:a", "aac", "-b:a", "192k");
             if (settings.EnableNoiseSuppression)
             {
-                args.Add("-filter:a:1 \"afftdn=nf=-25\"");
+                AddArgs(psi, "-filter:a:1", "afftdn=nf=-25");
             }
-            args.Add("-metadata:s:a:0 title=\"System\" -metadata:s:a:1 title=\"Microphone\"");
+            AddArgs(psi, "-metadata:s:a:0", "title=System", "-metadata:s:a:1", "title=Microphone");
         }
         else if (hasMixed)
         {
             if (settings.EnableNoiseSuppression && settings.CaptureMicrophone)
             {
-                args.Add("-af \"afftdn=nf=-25\"");
+                AddArgs(psi, "-af", "afftdn=nf=-25");
             }
-            args.Add("-c:a aac -b:a 192k");
+            AddArgs(psi, "-c:a", "aac", "-b:a", "192k");
         }
 
-        args.Add($"\"{_tempMkvPath}\"");
+        psi.ArgumentList.Add(_tempMkvPath);
 
-        _ffmpegProcess = new Process
-        {
-            StartInfo = new ProcessStartInfo
-            {
-                FileName = _ffmpegPath,
-                Arguments = string.Join(" ", args),
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardInput = true,
-                RedirectStandardError = true
-            }
-        };
+        _ffmpegProcess = new Process { StartInfo = psi };
 
         _ffmpegProcess.ErrorDataReceived += (_, e) =>
         {
@@ -219,7 +215,7 @@ public sealed class FfmpegRecordingSession : IDisposable
             }
             else if (_targetContainer == ContainerFormat.Mp4)
             {
-                bool remuxOk = await RunFfmpegAsync($"-y -hide_banner -loglevel error -i \"{_tempMkvPath}\" -map 0 -c copy -movflags +faststart \"{_finalOutputPath}\"");
+                bool remuxOk = await RunFfmpegArgsAsync("-y", "-hide_banner", "-loglevel", "error", "-i", _tempMkvPath, "-map", "0", "-c", "copy", "-movflags", "+faststart", _finalOutputPath);
                 if (remuxOk && File.Exists(_finalOutputPath))
                 {
                     File.Delete(_tempMkvPath);
@@ -233,12 +229,12 @@ public sealed class FfmpegRecordingSession : IDisposable
             }
             else if (_targetContainer == ContainerFormat.WebM)
             {
-                bool ok = await RunFfmpegAsync($"-y -hide_banner -loglevel error -i \"{_tempMkvPath}\" -c:v libvpx-vp9 -crf 32 -b:v 0 -c:a libopus \"{_finalOutputPath}\"");
+                bool ok = await RunFfmpegArgsAsync("-y", "-hide_banner", "-loglevel", "error", "-i", _tempMkvPath, "-c:v", "libvpx-vp9", "-crf", "32", "-b:v", "0", "-c:a", "libopus", _finalOutputPath);
                 if (ok && File.Exists(_finalOutputPath)) File.Delete(_tempMkvPath);
             }
             else if (_targetContainer == ContainerFormat.Gif)
             {
-                bool ok = await RunFfmpegAsync($"-y -hide_banner -loglevel error -t 30 -i \"{_tempMkvPath}\" -vf \"fps=15,scale=iw:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse\" \"{_finalOutputPath}\"");
+                bool ok = await RunFfmpegArgsAsync("-y", "-hide_banner", "-loglevel", "error", "-t", "30", "-i", _tempMkvPath, "-vf", "fps=15,scale=iw:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse", _finalOutputPath);
                 if (ok && File.Exists(_finalOutputPath)) File.Delete(_tempMkvPath);
             }
         }
@@ -277,8 +273,10 @@ public sealed class FfmpegRecordingSession : IDisposable
         if (_isStopped || _frameQueue.IsAddingCompleted)
             return;
 
-        // Drop frame if encoder lags behind to prevent OOM
-        _frameQueue.TryAdd(e.BgraData);
+        if (!_frameQueue.TryAdd(e.BgraData))
+        {
+            Interlocked.Increment(ref _droppedFrames);
+        }
     }
 
     private void WriteFramesLoop()
@@ -288,6 +286,15 @@ public sealed class FfmpegRecordingSession : IDisposable
             foreach (var frame in _frameQueue.GetConsumingEnumerable())
             {
                 if (_videoStdin == null) break;
+
+                // Compensate dropped frames to keep audio/video timeline in sync
+                int dropped = Interlocked.Exchange(ref _droppedFrames, 0);
+                int repeats = Math.Min(dropped, 5);
+                for (int i = 0; i < repeats; i++)
+                {
+                    _videoStdin.Write(frame, 0, frame.Length);
+                }
+
                 _videoStdin.Write(frame, 0, frame.Length);
             }
         }
@@ -297,29 +304,14 @@ public sealed class FfmpegRecordingSession : IDisposable
         }
     }
 
-    private async Task<bool> RunFfmpegAsync(string arguments)
+    private static void AddArgs(ProcessStartInfo psi, params string[] args)
     {
-        try
-        {
-            using var proc = new Process
-            {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = _ffmpegPath,
-                    Arguments = arguments,
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                }
-            };
-            proc.Start();
-            await proc.WaitForExitAsync();
-            return proc.ExitCode == 0;
-        }
-        catch
-        {
-            return false;
-        }
+        foreach (var arg in args)
+            psi.ArgumentList.Add(arg);
     }
+
+    private Task<bool> RunFfmpegArgsAsync(params string[] args)
+        => RunStaticFfmpegArgsAsync(_ffmpegPath, args);
 
     private static string BuildScaleFilter(AppSettings settings, int srcWidth, int srcHeight)
     {
@@ -341,7 +333,7 @@ public sealed class FfmpegRecordingSession : IDisposable
         return $"scale=-2:{maxHeight}";
     }
 
-    private static string BuildVideoCodecArgs(AppSettings settings, string encoder)
+    private static string[] BuildVideoCodecArgsList(AppSettings settings, string encoder)
     {
         if (!settings.IsAdvancedMode)
         {
@@ -349,24 +341,24 @@ public sealed class FfmpegRecordingSession : IDisposable
             {
                 QualityPreset.Report => encoder switch
                 {
-                    "h264_nvenc" => "-c:v h264_nvenc -preset p4 -cq 30 -pix_fmt yuv420p",
-                    "h264_amf" => "-c:v h264_amf -quality balanced -qp_i 30 -qp_p 30 -pix_fmt yuv420p",
-                    "h264_qsv" => "-c:v h264_qsv -global_quality 30 -pix_fmt yuv420p",
-                    _ => "-c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p"
+                    "h264_nvenc" => new[] { "-c:v", "h264_nvenc", "-preset", "p4", "-cq", "30", "-pix_fmt", "yuv420p" },
+                    "h264_amf" => new[] { "-c:v", "h264_amf", "-quality", "balanced", "-qp_i", "30", "-qp_p", "30", "-pix_fmt", "yuv420p" },
+                    "h264_qsv" => new[] { "-c:v", "h264_qsv", "-global_quality", "30", "-pix_fmt", "yuv420p" },
+                    _ => new[] { "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-pix_fmt", "yuv420p" }
                 },
                 QualityPreset.MaxQuality => encoder switch
                 {
-                    "h264_nvenc" => "-c:v h264_nvenc -preset p6 -cq 16 -pix_fmt yuv420p",
-                    "h264_amf" => "-c:v h264_amf -quality quality -qp_i 16 -qp_p 16 -pix_fmt yuv420p",
-                    "h264_qsv" => "-c:v h264_qsv -global_quality 16 -pix_fmt yuv420p",
-                    _ => "-c:v libx264 -preset fast -crf 16 -pix_fmt yuv420p"
+                    "h264_nvenc" => new[] { "-c:v", "h264_nvenc", "-preset", "p6", "-cq", "16", "-pix_fmt", "yuv420p" },
+                    "h264_amf" => new[] { "-c:v", "h264_amf", "-quality", "quality", "-qp_i", "16", "-qp_p", "16", "-pix_fmt", "yuv420p" },
+                    "h264_qsv" => new[] { "-c:v", "h264_qsv", "-global_quality", "16", "-pix_fmt", "yuv420p" },
+                    _ => new[] { "-c:v", "libx264", "-preset", "fast", "-crf", "16", "-pix_fmt", "yuv420p" }
                 },
-                _ => encoder switch // Standard
+                _ => encoder switch
                 {
-                    "h264_nvenc" => "-c:v h264_nvenc -preset p5 -cq 22 -pix_fmt yuv420p",
-                    "h264_amf" => "-c:v h264_amf -quality balanced -qp_i 22 -qp_p 22 -pix_fmt yuv420p",
-                    "h264_qsv" => "-c:v h264_qsv -global_quality 22 -pix_fmt yuv420p",
-                    _ => "-c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p"
+                    "h264_nvenc" => new[] { "-c:v", "h264_nvenc", "-preset", "p5", "-cq", "22", "-pix_fmt", "yuv420p" },
+                    "h264_amf" => new[] { "-c:v", "h264_amf", "-quality", "balanced", "-qp_i", "22", "-qp_p", "22", "-pix_fmt", "yuv420p" },
+                    "h264_qsv" => new[] { "-c:v", "h264_qsv", "-global_quality", "22", "-pix_fmt", "yuv420p" },
+                    _ => new[] { "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p" }
                 }
             };
         }
@@ -374,16 +366,16 @@ public sealed class FfmpegRecordingSession : IDisposable
         if (settings.RateControlMode == RateControlMode.Cbr)
         {
             int kbps = Math.Clamp(settings.BitrateKbps, 500, 50000);
-            return $"-c:v {encoder} -b:v {kbps}k -maxrate {kbps}k -bufsize {kbps * 2}k -pix_fmt yuv420p";
+            return new[] { "-c:v", encoder, "-b:v", $"{kbps}k", "-maxrate", $"{kbps}k", "-bufsize", $"{kbps * 2}k", "-pix_fmt", "yuv420p" };
         }
 
         int crf = Math.Clamp(settings.CrfValue, 12, 40);
         return encoder switch
         {
-            "h264_nvenc" => $"-c:v h264_nvenc -preset p5 -cq {crf} -pix_fmt yuv420p",
-            "h264_amf" => $"-c:v h264_amf -qp_i {crf} -qp_p {crf} -pix_fmt yuv420p",
-            "h264_qsv" => $"-c:v h264_qsv -global_quality {crf} -pix_fmt yuv420p",
-            _ => $"-c:v libx264 -preset veryfast -crf {crf} -pix_fmt yuv420p"
+            "h264_nvenc" => new[] { "-c:v", "h264_nvenc", "-preset", "p5", "-cq", crf.ToString(), "-pix_fmt", "yuv420p" },
+            "h264_amf" => new[] { "-c:v", "h264_amf", "-qp_i", crf.ToString(), "-qp_p", crf.ToString(), "-pix_fmt", "yuv420p" },
+            "h264_qsv" => new[] { "-c:v", "h264_qsv", "-global_quality", crf.ToString(), "-pix_fmt", "yuv420p" },
+            _ => new[] { "-c:v", "libx264", "-preset", "veryfast", "-crf", crf.ToString(), "-pix_fmt", "yuv420p" }
         };
     }
 
@@ -399,9 +391,9 @@ public sealed class FfmpegRecordingSession : IDisposable
         string ss = start.ToString(@"hh\:mm\:ss\.fff");
         string to = end.ToString(@"hh\:mm\:ss\.fff");
         var total = end - start;
-        return await RunStaticFfmpegWithProgressAsync(
+        return await RunStaticFfmpegWithProgressArgsAsync(
             ffmpegPath,
-            $"-y -hide_banner -loglevel error -ss {ss} -to {to} -i \"{inputPath}\" -map 0 -c copy -avoid_negative_ts make_zero \"{outputPath}\"",
+            new[] { "-y", "-hide_banner", "-loglevel", "error", "-ss", ss, "-to", to, "-i", inputPath, "-map", "0", "-c", "copy", "-avoid_negative_ts", "make_zero", outputPath },
             total,
             progress,
             ct);
@@ -415,11 +407,10 @@ public sealed class FfmpegRecordingSession : IDisposable
         IProgress<double>? progress = null,
         CancellationToken ct = default)
     {
-        // Blurred scaled background + centered sharp foreground in 1080x1920 (9:16)
         string vf = "split[bg][fg];[bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25:5[bgb];[fg]scale=1080:-2:force_original_aspect_ratio=decrease[fgs];[bgb][fgs]overlay=(W-w)/2:(H-h)/2";
-        return await RunStaticFfmpegWithProgressAsync(
+        return await RunStaticFfmpegWithProgressArgsAsync(
             ffmpegPath,
-            $"-y -hide_banner -loglevel error -i \"{inputPath}\" -vf \"{vf}\" -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -c:a copy \"{outputPath}\"",
+            new[] { "-y", "-hide_banner", "-loglevel", "error", "-i", inputPath, "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "copy", outputPath },
             totalDuration,
             progress,
             ct);
@@ -434,9 +425,9 @@ public sealed class FfmpegRecordingSession : IDisposable
         CancellationToken ct = default)
     {
         var effective = totalDuration.TotalSeconds > 30 ? TimeSpan.FromSeconds(30) : totalDuration;
-        return await RunStaticFfmpegWithProgressAsync(
+        return await RunStaticFfmpegWithProgressArgsAsync(
             ffmpegPath,
-            $"-y -hide_banner -loglevel error -t 30 -i \"{inputPath}\" -vf \"fps=15,scale=iw:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse\" \"{outputPath}\"",
+            new[] { "-y", "-hide_banner", "-loglevel", "error", "-t", "30", "-i", inputPath, "-vf", "fps=15,scale=iw:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse", outputPath },
             effective,
             progress,
             ct);
@@ -452,14 +443,13 @@ public sealed class FfmpegRecordingSession : IDisposable
         CancellationToken ct = default)
     {
         double seconds = Math.Max(1.0, totalDuration.TotalSeconds);
-        // Reserve ~96 kbps for audio, 90% safety margin for container overhead
         double totalKbps = (targetSizeMb * 8192.0 * 0.90) / seconds;
         int audioKbps = totalKbps > 300 ? 96 : 64;
         int videoKbps = Math.Clamp((int)(totalKbps - audioKbps), 150, 20000);
 
-        return await RunStaticFfmpegWithProgressAsync(
+        return await RunStaticFfmpegWithProgressArgsAsync(
             ffmpegPath,
-            $"-y -hide_banner -loglevel error -i \"{inputPath}\" -c:v libx264 -preset veryfast -b:v {videoKbps}k -maxrate {videoKbps}k -bufsize {videoKbps * 2}k -pix_fmt yuv420p -c:a aac -b:a {audioKbps}k -movflags +faststart \"{outputPath}\"",
+            new[] { "-y", "-hide_banner", "-loglevel", "error", "-i", inputPath, "-c:v", "libx264", "-preset", "veryfast", "-b:v", $"{videoKbps}k", "-maxrate", $"{videoKbps}k", "-bufsize", $"{videoKbps * 2}k", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", $"{audioKbps}k", "-movflags", "+faststart", outputPath },
             totalDuration,
             progress,
             ct);
@@ -467,39 +457,41 @@ public sealed class FfmpegRecordingSession : IDisposable
 
     public static async Task<bool> ExtractThumbnailAsync(string ffmpegPath, string videoPath, string imagePath)
     {
-        return await RunStaticFfmpegAsync(
+        return await RunStaticFfmpegArgsAsync(
             ffmpegPath,
-            $"-y -hide_banner -loglevel error -ss 00:00:00.2 -i \"{videoPath}\" -vframes 1 -q:v 2 \"{imagePath}\"");
+            "-y", "-hide_banner", "-loglevel", "error", "-ss", "00:00:00.2", "-i", videoPath, "-vframes", "1", "-q:v", "2", imagePath);
     }
 
     public static async Task<bool> RecoverMkvToMp4Async(string ffmpegPath, string mkvPath, string mp4Path)
     {
-        return await RunStaticFfmpegAsync(
+        return await RunStaticFfmpegArgsAsync(
             ffmpegPath,
-            $"-y -hide_banner -loglevel error -i \"{mkvPath}\" -map 0 -c copy -movflags +faststart \"{mp4Path}\"");
+            "-y", "-hide_banner", "-loglevel", "error", "-i", mkvPath, "-map", "0", "-c", "copy", "-movflags", "+faststart", mp4Path);
     }
 
-    private static async Task<bool> RunStaticFfmpegWithProgressAsync(
+    private static async Task<bool> RunStaticFfmpegWithProgressArgsAsync(
         string ffmpegPath,
-        string arguments,
+        string[] arguments,
         TimeSpan totalDuration,
         IProgress<double>? progress,
         CancellationToken ct)
     {
         try
         {
-            using var proc = new Process
+            var psi = new ProcessStartInfo
             {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = ffmpegPath,
-                    Arguments = $"-progress pipe:1 -nostats {arguments}",
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true
-                }
+                FileName = ffmpegPath,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
             };
+            psi.ArgumentList.Add("-progress");
+            psi.ArgumentList.Add("pipe:1");
+            psi.ArgumentList.Add("-nostats");
+            foreach (var a in arguments) psi.ArgumentList.Add(a);
+
+            using var proc = new Process { StartInfo = psi };
             proc.Start();
             _ = proc.StandardError.ReadToEndAsync(ct);
 
@@ -531,25 +523,24 @@ public sealed class FfmpegRecordingSession : IDisposable
         }
         catch (Exception ex)
         {
-            WriteDiagnosticLog($"Static ffmpeg error: {ex.Message}\nArgs: {arguments}");
+            WriteDiagnosticLog($"Static ffmpeg error: {ex.Message}");
             return false;
         }
     }
 
-    private static async Task<bool> RunStaticFfmpegAsync(string ffmpegPath, string arguments)
+    private static async Task<bool> RunStaticFfmpegArgsAsync(string ffmpegPath, params string[] arguments)
     {
         try
         {
-            using var proc = new Process
+            var psi = new ProcessStartInfo
             {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = ffmpegPath,
-                    Arguments = arguments,
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                }
+                FileName = ffmpegPath,
+                UseShellExecute = false,
+                CreateNoWindow = true
             };
+            foreach (var a in arguments) psi.ArgumentList.Add(a);
+
+            using var proc = new Process { StartInfo = psi };
             proc.Start();
             await proc.WaitForExitAsync();
             return proc.ExitCode == 0;
