@@ -3,16 +3,16 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:ScreenFlow.App.UI.Controls"
         Title="ScreenFlow — Запись экрана"
-        Width="620"
-        Height="640"
-        MinWidth="540"
-        MinHeight="500"
+        Width="640"
+        Height="680"
+        MinWidth="560"
+        MinHeight="600"
         WindowStartupLocation="CenterScreen"
-        Background="#090D16"
+        Background="{StaticResource WindowAmbientBg}"
         Foreground="#F8FAFC"
         Icon="pack://application:,,,/Assets/app.ico"
         ResizeMode="CanResize">
-    <Grid Margin="20,16,20,18">
+    <Grid Margin="18,14,18,14" MaxWidth="740">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- Header -->
             <RowDefinition Height="Auto"/> <!-- Update Banner -->
@@ -22,7 +22,7 @@
         </Grid.RowDefinitions>
 
         <!-- 0. Pinned Header -->
-        <Grid Grid.Row="0" Margin="0,0,0,12">
+        <Grid Grid.Row="0" Margin="0,0,0,10">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <controls:AnimatedLogo Margin="0,0,10,0"/>
                 <StackPanel VerticalAlignment="Center">
@@ -37,7 +37,7 @@
                 </StackPanel>
             </StackPanel>
 
-            <Border Background="#131B2E" BorderBrush="#26334D" BorderThickness="1"
+            <Border Background="#0F1422" BorderBrush="#1E2942" BorderThickness="1"
                     CornerRadius="14" Padding="10,5" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
                     <Ellipse Width="7" Height="7" Fill="#10B981" Margin="0,0,6,0"/>
@@ -65,7 +65,7 @@
         </Border>
 
         <!-- 2. Navigation Tabs -->
-        <Border Grid.Row="2" Background="#131B2E" BorderBrush="#26334D" BorderThickness="1" CornerRadius="10" Padding="3" Margin="0,0,0,12">
+        <Border Grid.Row="2" Background="#0F1422" BorderBrush="#1E2942" BorderThickness="1" CornerRadius="10" Padding="3" Margin="0,0,0,10">
             <UniformGrid Columns="4">
                 <RadioButton x:Name="TabBtnCapture" Content="🎬 Запись" Style="{StaticResource NavTabRadio}" GroupName="NavTabs" IsChecked="True" Checked="OnNavTabChanged"/>
                 <RadioButton x:Name="TabBtnAudio" Content="🎙 Аудио" Style="{StaticResource NavTabRadio}" GroupName="NavTabs" Checked="OnNavTabChanged"/>
@@ -74,20 +74,20 @@
             </UniformGrid>
         </Border>
 
-        <!-- 3. Tab Content (Scrollable if resized small) -->
-        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Margin="0,0,0,12">
+        <!-- 3. Tab Content (Scrollable only if needed) -->
+        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10">
             <Grid>
 
                 <!-- TAB 1: ЗАПИСЬ -->
                 <StackPanel x:Name="TabCapture">
-                    <controls:CaptureHeroIllustration Margin="0,0,0,12"/>
+                    <controls:CaptureHeroIllustration Margin="0,0,0,10"/>
 
                     <!-- Capture Mode Card -->
-                    <Border Background="#131B2E" CornerRadius="14" Padding="14" Margin="0,0,0,12" BorderBrush="#26334D" BorderThickness="1">
+                    <Border Background="#0F1422" CornerRadius="12" Padding="12" Margin="0,0,0,10" BorderBrush="#1E2942" BorderThickness="1">
                         <StackPanel>
-                            <TextBlock Text="РЕЖИМ ЗАХВАТА" FontSize="11" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,10"/>
+                            <TextBlock Text="РЕЖИМ ЗАХВАТА" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,8"/>
 
-                            <UniformGrid Columns="3" Margin="-4,0,-4,10">
+                            <UniformGrid Columns="3" Margin="-4,0,-4,8">
                                 <RadioButton x:Name="RbModeRegion" Style="{StaticResource ModeCardRadio}" GroupName="CaptureMode"
                                              IsChecked="True" Checked="OnCaptureModeChanged">
                                     <StackPanel HorizontalAlignment="Center">
@@ -166,10 +166,10 @@
                     </Border>
 
                     <!-- Video Quality Card -->
-                    <Border Background="#131B2E" CornerRadius="14" Padding="14" BorderBrush="#26334D" BorderThickness="1">
+                    <Border Background="#0F1422" CornerRadius="12" Padding="12" BorderBrush="#1E2942" BorderThickness="1">
                         <StackPanel>
-                            <Grid Margin="0,0,0,10">
-                                <TextBlock Text="КАЧЕСТВО ВИДЕО" FontSize="11" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center"/>
+                            <Grid Margin="0,0,0,8">
+                                <TextBlock Text="КАЧЕСТВО ВИДЕО" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center"/>
                                 <CheckBox x:Name="ChkAdvancedMode" Style="{StaticResource ModernToggleSwitch}" Content="Профи"
                                           HorizontalAlignment="Right" FontSize="12" Foreground="#CBD5E1"
                                           Checked="OnAdvancedToggle" Unchecked="OnAdvancedToggle"/>
@@ -264,7 +264,7 @@
 
                 <!-- TAB 2: АУДИО И ЭФФЕКТЫ -->
                 <StackPanel x:Name="TabAudio" Visibility="Collapsed">
-                    <Border Background="#131B2E" CornerRadius="14" Padding="16" Margin="0,0,0,12" BorderBrush="#26334D" BorderThickness="1">
+                    <Border Background="#0F1422" CornerRadius="14" Padding="16" Margin="0,0,0,12" BorderBrush="#1E2942" BorderThickness="1">
                         <StackPanel>
                             <Grid Margin="0,0,0,10">
                                 <TextBlock Text="АУДИОСИСТЕМА" FontSize="11" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center"/>
@@ -306,7 +306,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Background="#131B2E" CornerRadius="14" Padding="16" BorderBrush="#26334D" BorderThickness="1">
+                    <Border Background="#0F1422" CornerRadius="14" Padding="16" BorderBrush="#1E2942" BorderThickness="1">
                         <StackPanel>
                             <TextBlock Text="ПРЕЗЕНТАЦИЯ И АННОТАЦИИ (ОПЦИОНАЛЬНО)" FontSize="11" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,10"/>
 
@@ -329,7 +329,7 @@
 
                 <!-- TAB 3: ЗАПИСИ (БИБЛИОТЕКА) -->
                 <StackPanel x:Name="TabLibrary" Visibility="Collapsed">
-                    <Border Background="#131B2E" CornerRadius="14" Padding="14" BorderBrush="#26334D" BorderThickness="1">
+                    <Border Background="#0F1422" CornerRadius="14" Padding="14" BorderBrush="#1E2942" BorderThickness="1">
                         <StackPanel>
                             <Grid Margin="0,0,0,10">
                                 <TextBlock Text="ПОСЛЕДНИЕ ЗАПИСИ И СКРИНШОТЫ" FontSize="11" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center"/>
@@ -376,7 +376,7 @@
 
                 <!-- TAB 4: НАСТРОЙКИ -->
                 <StackPanel x:Name="TabSettings" Visibility="Collapsed">
-                    <Border Background="#131B2E" CornerRadius="14" Padding="16" Margin="0,0,0,12" BorderBrush="#26334D" BorderThickness="1">
+                    <Border Background="#0F1422" CornerRadius="14" Padding="16" Margin="0,0,0,12" BorderBrush="#1E2942" BorderThickness="1">
                         <StackPanel>
                             <TextBlock Text="СОХРАНЕНИЕ ФАЙЛОВ" FontSize="11" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,10"/>
 
@@ -408,7 +408,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Background="#131B2E" CornerRadius="14" Padding="16" Margin="0,0,0,12" BorderBrush="#26334D" BorderThickness="1">
+                    <Border Background="#0F1422" CornerRadius="14" Padding="16" Margin="0,0,0,12" BorderBrush="#1E2942" BorderThickness="1">
                         <StackPanel>
                             <TextBlock Text="ГЛОБАЛЬНЫЕ ГОРЯЧИЕ КЛАВИШИ" FontSize="11" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,12"/>
 
@@ -454,7 +454,7 @@
                     </Border>
 
                     <!-- Updates Card -->
-                    <Border Background="#131B2E" CornerRadius="14" Padding="16" BorderBrush="#26334D" BorderThickness="1">
+                    <Border Background="#0F1422" CornerRadius="14" Padding="16" BorderBrush="#1E2942" BorderThickness="1">
                         <StackPanel>
                             <Grid Margin="0,0,0,8">
                                 <TextBlock Text="ОБНОВЛЕНИЯ (GITHUB RELEASES)" FontSize="11" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center"/>
@@ -480,40 +480,42 @@
             </Grid>
         </ScrollViewer>
 
-        <!-- 4. Pinned Bottom Action Bar (Always visible!) -->
-        <Grid Grid.Row="4">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="12"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
+        <!-- 4. Pinned Bottom Action Bar (Always visible, balanced width!) -->
+        <Border Grid.Row="4" BorderBrush="#1A233A" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
 
-            <Button x:Name="BtnStartRecord"
-                    Grid.Column="0"
-                    Background="{StaticResource RecordButtonGradient}"
-                    BorderThickness="0"
-                    Foreground="#FFFFFF"
-                    FontSize="15"
-                    FontWeight="Bold"
-                    Height="46"
-                    Click="OnStartRecordClick">
-                <StackPanel Orientation="Horizontal">
-                    <Ellipse Width="10" Height="10" Fill="#FFFFFF" Margin="0,0,10,0"/>
-                    <TextBlock Text="Начать запись"/>
-                </StackPanel>
-            </Button>
+                <Button x:Name="BtnStartRecord"
+                        Grid.Column="0"
+                        Background="{StaticResource RecordButtonGradient}"
+                        BorderThickness="0"
+                        Foreground="#FFFFFF"
+                        FontSize="14.5"
+                        FontWeight="Bold"
+                        Height="44"
+                        Click="OnStartRecordClick">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="9" Height="9" Fill="#FFFFFF" Margin="0,0,9,0"/>
+                        <TextBlock Text="Начать запись"/>
+                    </StackPanel>
+                </Button>
 
-            <Button x:Name="BtnScreenshot"
-                    Grid.Column="2"
-                    Height="46"
-                    Padding="18,0"
-                    Click="OnScreenshotClick">
-                <StackPanel Orientation="Horizontal">
-                    <Path Data="M4,7H7L9,4H15L17,7H20a2,2,0,0,1,2,2V18a2,2,0,0,1-2,2H4a2,2,0,0,1-2-2V9A2,2,0,0,1,4,7Z M12,17a4,4,0,1,0-4-4A4,4,0,0,0,12,17Z"
-                          Stroke="#CBD5E1" StrokeThickness="1.7" Width="18" Height="18" Stretch="Uniform" Margin="0,0,8,0"/>
-                    <TextBlock Text="Скриншот" FontSize="13.5"/>
-                </StackPanel>
-            </Button>
-        </Grid>
+                <Button x:Name="BtnScreenshot"
+                        Grid.Column="2"
+                        Height="44"
+                        Padding="18,0"
+                        Click="OnScreenshotClick">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="M4,7H7L9,4H15L17,7H20a2,2,0,0,1,2,2V18a2,2,0,0,1-2,2H4a2,2,0,0,1-2-2V9A2,2,0,0,1,4,7Z M12,17a4,4,0,1,0-4-4A4,4,0,0,0,12,17Z"
+                              Stroke="#CBD5E1" StrokeThickness="1.7" Width="17" Height="17" Stretch="Uniform" Margin="0,0,8,0"/>
+                        <TextBlock Text="Скриншот" FontSize="13.5"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
     </Grid>
 </Window>

@@ -3,15 +3,16 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ShutdownMode="OnMainWindowClose">
     <Application.Resources>
-        <!-- Color Palette -->
-        <Color x:Key="ColorBgDeep">#090D16</Color>
-        <Color x:Key="ColorBgCard">#131B2E</Color>
-        <Color x:Key="ColorBgCardHover">#1A243D</Color>
-        <Color x:Key="ColorBgInput">#0B101B</Color>
-        <Color x:Key="ColorBorder">#26334D</Color>
+        <!-- Color Palette: Obsidian Midnight Studio -->
+        <Color x:Key="ColorBgDeep">#07090F</Color>
+        <Color x:Key="ColorBgCard">#0F1422</Color>
+        <Color x:Key="ColorBgCardHover">#161D31</Color>
+        <Color x:Key="ColorBgInput">#090D18</Color>
+        <Color x:Key="ColorBorder">#1E2942</Color>
         <Color x:Key="ColorAccentBlue">#3B82F6</Color>
+        <Color x:Key="ColorAccentIndigo">#6366F1</Color>
         <Color x:Key="ColorAccentCyan">#06B6D4</Color>
-        <Color x:Key="ColorAccentRed">#EF4444</Color>
+        <Color x:Key="ColorAccentRed">#F43F5E</Color>
         <Color x:Key="ColorAccentGreen">#10B981</Color>
 
         <SolidColorBrush x:Key="BgPrimary" Color="{StaticResource ColorBgDeep}"/>
@@ -25,19 +26,29 @@
         <SolidColorBrush x:Key="AccentGreen" Color="{StaticResource ColorAccentGreen}"/>
 
         <!-- Gradients -->
+        <RadialGradientBrush x:Key="WindowAmbientBg" Center="0.5,0.0" GradientOrigin="0.5,0.0" RadiusX="0.9" RadiusY="0.65">
+            <GradientStop Color="#121B35" Offset="0"/>
+            <GradientStop Color="#07090F" Offset="1"/>
+        </RadialGradientBrush>
+
         <LinearGradientBrush x:Key="HeroGradient" StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#1E293B" Offset="0"/>
-            <GradientStop Color="#0F172A" Offset="0.6"/>
-            <GradientStop Color="#172554" Offset="1"/>
+            <GradientStop Color="#151E34" Offset="0"/>
+            <GradientStop Color="#0D1322" Offset="0.55"/>
+            <GradientStop Color="#1B1F44" Offset="1"/>
         </LinearGradientBrush>
 
         <LinearGradientBrush x:Key="RecordButtonGradient" StartPoint="0,0" EndPoint="1,0">
-            <GradientStop Color="#EF4444" Offset="0"/>
-            <GradientStop Color="#F43F5E" Offset="1"/>
+            <GradientStop Color="#F43F5E" Offset="0"/>
+            <GradientStop Color="#E11D48" Offset="1"/>
         </LinearGradientBrush>
 
         <LinearGradientBrush x:Key="BlueButtonGradient" StartPoint="0,0" EndPoint="1,0">
-            <GradientStop Color="#3B82F6" Offset="0"/>
+            <GradientStop Color="#6366F1" Offset="0"/>
+            <GradientStop Color="#3B82F6" Offset="1"/>
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="NavActiveGradient" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#4F46E5" Offset="0"/>
             <GradientStop Color="#2563EB" Offset="1"/>
         </LinearGradientBrush>
 
@@ -178,7 +189,7 @@
                                 <Setter Property="Foreground" Value="#E2E8F0"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="TabBorder" Property="Background" Value="#1D4ED8"/>
+                                <Setter TargetName="TabBorder" Property="Background" Value="{StaticResource NavActiveGradient}"/>
                                 <Setter Property="Foreground" Value="#FFFFFF"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -269,7 +280,7 @@
         <!-- Modern VU ProgressBar -->
         <Style x:Key="VuMeterStyle" TargetType="ProgressBar">
             <Setter Property="Height" Value="6"/>
-            <Setter Property="Background" Value="#0B101B"/>
+            <Setter Property="Background" Value="#090D18"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -280,6 +291,32 @@
                                         Background="{TemplateBinding Foreground}"/>
                             </Grid>
                         </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Sleek Minimal Dark ScrollBar -->
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="6"/>
+            <Setter Property="MinWidth" Value="6"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="Transparent">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.Thumb>
+                                    <Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border Background="#2D3B5E" CornerRadius="3" Margin="1,2"/>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>

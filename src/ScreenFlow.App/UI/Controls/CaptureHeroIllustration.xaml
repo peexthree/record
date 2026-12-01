@@ -1,12 +1,12 @@
 <UserControl x:Class="ScreenFlow.App.UI.Controls.CaptureHeroIllustration"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Height="104">
+             Height="86">
     <Border Background="{StaticResource HeroGradient}"
-            BorderBrush="#26334D"
+            BorderBrush="#1E2942"
             BorderThickness="1"
             CornerRadius="12"
-            Padding="16,10"
+            Padding="14,8"
             ClipToBounds="True">
         <Grid>
             <Grid.ColumnDefinitions>
@@ -29,7 +29,7 @@
             </StackPanel>
 
             <!-- Right 3D Hero Illustration (1.png) with soft radial blend + subtle float animation -->
-            <Border Grid.Column="1" Width="92" Height="84" CornerRadius="10" ClipToBounds="True" Margin="10,0,0,0"
+            <Border Grid.Column="1" Width="76" Height="70" CornerRadius="10" ClipToBounds="True" Margin="10,0,0,0"
                     RenderTransformOrigin="0.5,0.5">
                 <Border.RenderTransform>
                     <TranslateTransform x:Name="HeroFloat" Y="0"/>
