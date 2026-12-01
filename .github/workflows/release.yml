@@ -20,14 +20,21 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      - name: Download FFmpeg Essentials
+      - name: Download FFmpeg
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path "C:\ffmpeg\bin"
-          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile "ffmpeg.zip"
-          Expand-Archive -Path "ffmpeg.zip" -DestinationPath "ffmpeg_tmp" -Force
-          $ffmpegExe = Get-ChildItem "ffmpeg_tmp" -Recurse -Filter "ffmpeg.exe" | Select-Object -First 1
-          Copy-Item $ffmpegExe.FullName "C:\ffmpeg\bin\ffmpeg.exe" -Force
+          $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
+          try {
+            Invoke-WebRequest -Uri $url -OutFile "ffmpeg.zip" -MaximumRedirection 5
+            Expand-Archive -Path "ffmpeg.zip" -DestinationPath "ffmpeg_tmp" -Force
+            $ffmpegExe = Get-ChildItem "ffmpeg_tmp" -Recurse -Filter "ffmpeg.exe" | Select-Object -First 1
+            Copy-Item $ffmpegExe.FullName "C:\ffmpeg\bin\ffmpeg.exe" -Force
+          } catch {
+            choco install ffmpeg -y
+            $chocoFfmpeg = Get-Command ffmpeg.exe -ErrorAction SilentlyContinue
+            if ($chocoFfmpeg) { Copy-Item $chocoFfmpeg.Source "C:\ffmpeg\bin\ffmpeg.exe" -Force }
+          }
 
       - name: Install Inno Setup
         shell: pwsh
