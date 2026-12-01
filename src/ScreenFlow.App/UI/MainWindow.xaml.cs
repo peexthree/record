@@ -202,6 +202,12 @@ public partial class MainWindow : Window
         BtnCheckUpdates.IsEnabled = true;
     }
 
+    private void OnOpenChangelogClick(object sender, RoutedEventArgs e)
+    {
+        var win = new ChangelogWindow { Owner = this };
+        win.ShowDialog();
+    }
+
     private void LoadDevices()
     {
         var monitors = DpiHelper.GetMonitors();
