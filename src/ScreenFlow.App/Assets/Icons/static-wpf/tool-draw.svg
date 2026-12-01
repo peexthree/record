@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <defs>
+    <linearGradient id="sf-draw-grad" x1="3" y1="19" x2="20" y2="17" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <path id="neon-stroke" d="M3 19.6c2.2-1.8 4.4-2.2 6.8-.9 2.2 1.2 4.4 1.1 7.2-.9 1.2-.8 2.4-1.2 4-.8" fill="none" stroke="url(#sf-draw-grad)" stroke-width="2" stroke-linecap="round" stroke-dasharray="28"/>
+  <g id="stylus-pen" fill="none" stroke="#CBD5E1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16.4 3.4a1.9 1.9 0 0 1 2.7 2.7l-7.9 7.9-3.6.9.9-3.6 7.9-7.9Z"/>
+    <path d="M14.6 5.2l2.7 2.7"/>
+  </g>
+</svg>

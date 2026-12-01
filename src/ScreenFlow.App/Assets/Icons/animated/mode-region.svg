@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <defs>
+    <linearGradient id="sf-region-grad" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <style>
+    #dash-frame { animation: sf-region-dash 1.2s linear infinite; }
+    #corner-tl { animation: sf-corner-tl 1.6s ease-in-out infinite; }
+    #corner-tr { animation: sf-corner-tr 1.6s ease-in-out infinite; }
+    #corner-br { animation: sf-corner-br 1.6s ease-in-out infinite; }
+    #corner-bl { animation: sf-corner-bl 1.6s ease-in-out infinite; }
+    @keyframes sf-region-dash { to { stroke-dashoffset: -10; } }
+    @keyframes sf-corner-tl { 0%, 100% { transform: translate(0,0); } 50% { transform: translate(-1px,-1px); } }
+    @keyframes sf-corner-tr { 0%, 100% { transform: translate(0,0); } 50% { transform: translate(1px,-1px); } }
+    @keyframes sf-corner-br { 0%, 100% { transform: translate(0,0); } 50% { transform: translate(1px,1px); } }
+    @keyframes sf-corner-bl { 0%, 100% { transform: translate(0,0); } 50% { transform: translate(-1px,1px); } }
+  </style>
+  <path id="corner-tl" d="M3.5 8V5.5a2 2 0 0 1 2-2H8" fill="none" stroke="url(#sf-region-grad)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path id="corner-tr" d="M16 3.5h2.5a2 2 0 0 1 2 2V8" fill="none" stroke="url(#sf-region-grad)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path id="corner-br" d="M20.5 16v2.5a2 2 0 0 1-2 2H16" fill="none" stroke="url(#sf-region-grad)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path id="corner-bl" d="M8 20.5H5.5a2 2 0 0 1-2-2V16" fill="none" stroke="url(#sf-region-grad)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect id="dash-frame" x="7" y="7" width="10" height="10" rx="1.5" fill="#3B82F6" fill-opacity="0.1" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="2.5 2.5" stroke-linecap="round"/>
+</svg>

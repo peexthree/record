@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <style>
+    #sheet-front { animation: sf-sheet-slide 2s ease-in-out infinite; }
+    #copy-check { stroke-dasharray: 12; animation: sf-check-draw 2s ease-in-out infinite; }
+    @keyframes sf-sheet-slide { 0%, 100% { transform: translate(0,0); } 40%, 75% { transform: translate(1.4px,-1.4px); } }
+    @keyframes sf-check-draw { 0%, 18% { stroke-dashoffset: 12; opacity: 0; } 45%, 80% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0.3; } }
+  </style>
+  <path id="sheet-back" d="M8.5 7V5a2 2 0 0 1 2-2h7.8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2" fill="none" stroke="#CBD5E1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+  <g id="sheet-front">
+    <rect x="4" y="7.2" width="11.8" height="13.8" rx="2" fill="#131B2E" stroke="#CBD5E1" stroke-width="1.8"/>
+    <path id="copy-check" d="M7.4 14.3l1.9 1.9 3.6-3.9" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="12"/>
+  </g>
+</svg>

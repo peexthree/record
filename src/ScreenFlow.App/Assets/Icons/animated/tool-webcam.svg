@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <defs>
+    <linearGradient id="sf-cam-grad" x1="7" y1="6" x2="17" y2="15" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <style>
+    #cam-focus-ring { transform-origin: 12px 10.2px; animation: sf-cam-focus 3.6s ease-in-out infinite; }
+    #cam-glint { transform-origin: 13.2px 9px; animation: sf-glint-blink 2s ease-in-out infinite; }
+    @keyframes sf-cam-focus { 0% { transform: rotate(0deg); } 50% { transform: rotate(120deg); } 100% { transform: rotate(360deg); } }
+    @keyframes sf-glint-blink { 0%, 100% { opacity: 0.65; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.25); } }
+  </style>
+  <circle id="cam-body" cx="12" cy="10.2" r="7.4" fill="none" stroke="#CBD5E1" stroke-width="1.8"/>
+  <circle id="cam-focus-ring" cx="12" cy="10.2" r="4.8" fill="none" stroke="url(#sf-cam-grad)" stroke-width="1.7" stroke-dasharray="5.5 3.5" stroke-linecap="round"/>
+  <circle id="cam-lens" cx="12" cy="10.2" r="2.2" fill="#3B82F6" fill-opacity="0.25" stroke="#CBD5E1" stroke-width="1.5"/>
+  <circle id="cam-glint" cx="13.2" cy="9" r="0.8" fill="#F8FAFC"/>
+  <path id="cam-base" d="M7.5 20.6c1.2-1.5 2.7-2.2 4.5-2.2s3.3.7 4.5 2.2H7.5Z" fill="none" stroke="#CBD5E1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

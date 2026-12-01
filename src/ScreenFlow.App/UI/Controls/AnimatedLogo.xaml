@@ -2,78 +2,82 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Width="48" Height="48">
-    <Grid>
-        <!-- Ambient Glow -->
-        <Ellipse Width="46" Height="46" Opacity="0.35">
-            <Ellipse.Fill>
-                <RadialGradientBrush>
-                    <GradientStop Color="#EF4444" Offset="0"/>
-                    <GradientStop Color="#3B82F6" Offset="0.6"/>
-                    <GradientStop Color="Transparent" Offset="1"/>
-                </RadialGradientBrush>
-            </Ellipse.Fill>
-        </Ellipse>
+    <Viewbox Width="48" Height="48">
+        <Canvas Width="64" Height="64">
+            <!-- Outer Rotating Ring (from logo.svg) -->
+            <Canvas x:Name="OuterRing" Width="64" Height="64" RenderTransformOrigin="0.5,0.5">
+                <Canvas.RenderTransform>
+                    <RotateTransform x:Name="RingRotate" Angle="0"/>
+                </Canvas.RenderTransform>
+                <Ellipse Canvas.Left="6" Canvas.Top="6" Width="52" Height="52"
+                         StrokeThickness="2.5" StrokeDashArray="5.6 2.8 1.6 2.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                    <Ellipse.Stroke>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#3B82F6" Offset="0"/>
+                            <GradientStop Color="#06B6D4" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Ellipse.Stroke>
+                </Ellipse>
+                <Ellipse Canvas.Left="30" Canvas.Top="4" Width="4" Height="4" Fill="#06B6D4"/>
+                <Ellipse Canvas.Left="30" Canvas.Top="56" Width="4" Height="4" Fill="#3B82F6"/>
+            </Canvas>
 
-        <!-- Outer Rotating SVG-style Dashed Ring -->
-        <Ellipse x:Name="OuterRing" Width="40" Height="40"
-                 StrokeThickness="2"
-                 StrokeDashArray="6 4"
-                 RenderTransformOrigin="0.5,0.5">
-            <Ellipse.Stroke>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                    <GradientStop Color="#3B82F6" Offset="0"/>
-                    <GradientStop Color="#06B6D4" Offset="0.5"/>
-                    <GradientStop Color="#EF4444" Offset="1"/>
-                </LinearGradientBrush>
-            </Ellipse.Stroke>
-            <Ellipse.RenderTransform>
-                <RotateTransform x:Name="RingRotate" Angle="0"/>
-            </Ellipse.RenderTransform>
-        </Ellipse>
+            <!-- Inner Aperture -->
+            <Ellipse Canvas.Left="13" Canvas.Top="13" Width="38" Height="38" Fill="#131B2E" Stroke="#26334D" StrokeThickness="2"/>
+            <Path Data="M23 18.5a15.5 15.5 0 0 1 18 0" Stroke="#CBD5E1" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.65"/>
+            <Path Data="M45.5 23a15.5 15.5 0 0 1 0 18" Stroke="#06B6D4" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.7"/>
+            <Path Data="M41 45.5a15.5 15.5 0 0 1 -18 0" Stroke="#CBD5E1" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.65"/>
+            <Path Data="M18.5 41a15.5 15.5 0 0 1 0 -18" Stroke="#3B82F6" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.7"/>
 
-        <!-- Inner Dark Lens -->
-        <Ellipse Width="28" Height="28" Fill="#0F172A" Stroke="#334155" StrokeThickness="1.5"/>
+            <!-- Core Glow -->
+            <Ellipse x:Name="CoreGlow" Canvas.Left="18" Canvas.Top="18" Width="28" Height="28" RenderTransformOrigin="0.5,0.5">
+                <Ellipse.RenderTransform>
+                    <ScaleTransform x:Name="GlowScale" ScaleX="1" ScaleY="1"/>
+                </Ellipse.RenderTransform>
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#8CF43F5E" Offset="0"/>
+                        <GradientStop Color="#00EF4444" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
 
-        <!-- Pulsing Recording Core -->
-        <Ellipse x:Name="CoreDot" Width="12" Height="12" RenderTransformOrigin="0.5,0.5">
-            <Ellipse.Fill>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                    <GradientStop Color="#F87171" Offset="0"/>
-                    <GradientStop Color="#EF4444" Offset="1"/>
-                </LinearGradientBrush>
-            </Ellipse.Fill>
-            <Ellipse.RenderTransform>
-                <ScaleTransform x:Name="CoreScale" ScaleX="1" ScaleY="1"/>
-            </Ellipse.RenderTransform>
-        </Ellipse>
-
-        <!-- Specular Highlight -->
-        <Path Data="M 18,16 A 8,8 0 0 1 25,13" Stroke="#60FFFFFF" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-    </Grid>
+            <!-- Pulsing Recording Core -->
+            <Canvas x:Name="RecCore" Canvas.Left="24" Canvas.Top="24" Width="16" Height="16" RenderTransformOrigin="0.5,0.5">
+                <Canvas.RenderTransform>
+                    <ScaleTransform x:Name="CoreScale" ScaleX="1" ScaleY="1"/>
+                </Canvas.RenderTransform>
+                <Ellipse Width="16" Height="16">
+                    <Ellipse.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#EF4444" Offset="0"/>
+                            <GradientStop Color="#F43F5E" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+                <Ellipse Canvas.Left="3.5" Canvas.Top="3.5" Width="4" Height="4" Fill="#F8FAFC" Opacity="0.55"/>
+            </Canvas>
+        </Canvas>
+    </Viewbox>
 
     <UserControl.Triggers>
         <EventTrigger RoutedEvent="Loaded">
             <BeginStoryboard>
                 <Storyboard RepeatBehavior="Forever">
-                    <DoubleAnimation Storyboard.TargetName="RingRotate"
-                                     Storyboard.TargetProperty="Angle"
+                    <DoubleAnimation Storyboard.TargetName="RingRotate" Storyboard.TargetProperty="Angle"
                                      From="0" To="360" Duration="0:0:12"/>
-                    <DoubleAnimation Storyboard.TargetName="CoreScale"
-                                     Storyboard.TargetProperty="ScaleX"
-                                     From="0.88" To="1.15" Duration="0:0:1.2"
-                                     AutoReverse="True">
-                        <DoubleAnimation.EasingFunction>
-                            <SineEase EasingMode="EaseInOut"/>
-                        </DoubleAnimation.EasingFunction>
+                    <DoubleAnimation Storyboard.TargetName="CoreScale" Storyboard.TargetProperty="ScaleX"
+                                     From="0.9" To="1.15" Duration="0:0:1.2" AutoReverse="True">
+                        <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
                     </DoubleAnimation>
-                    <DoubleAnimation Storyboard.TargetName="CoreScale"
-                                     Storyboard.TargetProperty="ScaleY"
-                                     From="0.88" To="1.15" Duration="0:0:1.2"
-                                     AutoReverse="True">
-                        <DoubleAnimation.EasingFunction>
-                            <SineEase EasingMode="EaseInOut"/>
-                        </DoubleAnimation.EasingFunction>
+                    <DoubleAnimation Storyboard.TargetName="CoreScale" Storyboard.TargetProperty="ScaleY"
+                                     From="0.9" To="1.15" Duration="0:0:1.2" AutoReverse="True">
+                        <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
                     </DoubleAnimation>
+                    <DoubleAnimation Storyboard.TargetName="GlowScale" Storyboard.TargetProperty="ScaleX"
+                                     From="0.92" To="1.18" Duration="0:0:1.2" AutoReverse="True"/>
+                    <DoubleAnimation Storyboard.TargetName="GlowScale" Storyboard.TargetProperty="ScaleY"
+                                     From="0.92" To="1.18" Duration="0:0:1.2" AutoReverse="True"/>
                 </Storyboard>
             </BeginStoryboard>
         </EventTrigger>

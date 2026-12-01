@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <defs>
+    <linearGradient id="sf-gif-grad" x1="3" y1="5" x2="21" y2="19" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="50%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <style>
+    #gif-frame { animation: sf-gif-glow 2s ease-in-out infinite; }
+    #gif-sparkle { transform-origin: 19.5px 5px; animation: sf-gif-spark 1.8s ease-in-out infinite; }
+    @keyframes sf-gif-spark { 0%, 100% { transform: scale(0.75) rotate(0deg); opacity: 0.65; } 50% { transform: scale(1.25) rotate(90deg); opacity: 1; } }
+    @keyframes sf-gif-glow { 0%, 100% { opacity: 0.78; } 50% { opacity: 1; } }
+  </style>
+  <rect id="gif-frame" x="2.6" y="5.5" width="18.8" height="13.4" rx="2.8" fill="url(#sf-gif-grad)" fill-opacity="0.1" stroke="url(#sf-gif-grad)" stroke-width="1.8"/>
+  <g id="gif-badge-text" fill="none" stroke="#CBD5E1" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.6 10.4a2.3 2.3 0 1 0 0 3.6v-1.6H8.1"/>
+    <path d="M12.2 9.7v5"/>
+    <path d="M14.7 14.7v-5h2.7M14.7 12.2h2.1"/>
+  </g>
+  <path id="gif-sparkle" d="M19.5 2.4 20.2 4.3 22.1 5 20.2 5.7 19.5 7.6 18.8 5.7 16.9 5 18.8 4.3Z" fill="url(#sf-gif-grad)"/>
+</svg>

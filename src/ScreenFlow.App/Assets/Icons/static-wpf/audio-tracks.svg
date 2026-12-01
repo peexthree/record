@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <defs>
+    <linearGradient id="sf-track-blue-grad" x1="3" y1="16" x2="21" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <g id="track-green">
+    <rect x="3" y="4.5" width="16" height="5.8" rx="1.6" fill="#10B981" fill-opacity="0.14" stroke="#10B981" stroke-width="1.7"/>
+    <path d="M6.2 7.4h2.6M11 6.3v2.2M13.5 5.9v3M16 6.7v1.4" fill="none" stroke="#10B981" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+  <g id="track-blue">
+    <rect x="5" y="13.7" width="16" height="5.8" rx="1.6" fill="#3B82F6" fill-opacity="0.14" stroke="url(#sf-track-blue-grad)" stroke-width="1.7"/>
+    <path d="M8.2 15.6v2M10.7 15.1v3M13.2 16v1.2M15.6 16.6h2.4" fill="none" stroke="url(#sf-track-blue-grad)" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+</svg>

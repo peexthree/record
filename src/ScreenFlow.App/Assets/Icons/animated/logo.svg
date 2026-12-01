@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="sf-logo-ring-grad" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <linearGradient id="sf-logo-core-grad" x1="24" y1="24" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EF4444"/>
+      <stop offset="100%" stop-color="#F43F5E"/>
+    </linearGradient>
+    <radialGradient id="sf-logo-halo-grad" cx="32" cy="32" r="15" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F43F5E" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#EF4444" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <style>
+    #outer-ring { transform-origin: 32px 32px; animation: sf-logo-spin 12s linear infinite; }
+    #core-glow { transform-origin: 32px 32px; animation: sf-logo-glow 2.4s ease-in-out infinite; }
+    #rec-core { transform-origin: 32px 32px; animation: sf-logo-pulse 2.4s ease-in-out infinite; }
+    @keyframes sf-logo-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes sf-logo-pulse { 0%, 100% { transform: scale(0.9); } 50% { transform: scale(1.15); } }
+    @keyframes sf-logo-glow { 0%, 100% { opacity: 0.35; transform: scale(0.92); } 50% { opacity: 0.78; transform: scale(1.18); } }
+  </style>
+  <g id="outer-ring">
+    <circle cx="32" cy="32" r="26" fill="none" stroke="url(#sf-logo-ring-grad)" stroke-width="2.5" stroke-dasharray="14 7 4 7" stroke-linecap="round"/>
+    <circle cx="32" cy="6" r="2" fill="#06B6D4"/>
+    <circle cx="32" cy="58" r="2" fill="#3B82F6"/>
+  </g>
+  <g id="inner-aperture">
+    <circle cx="32" cy="32" r="19" fill="#131B2E" stroke="#26334D" stroke-width="2"/>
+    <path d="M23 18.5a15.5 15.5 0 0 1 18 0" fill="none" stroke="#CBD5E1" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
+    <path d="M45.5 23a15.5 15.5 0 0 1 0 18" fill="none" stroke="#06B6D4" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>
+    <path d="M41 45.5a15.5 15.5 0 0 1-18 0" fill="none" stroke="#CBD5E1" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
+    <path d="M18.5 41a15.5 15.5 0 0 1 0-18" fill="none" stroke="#3B82F6" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>
+  </g>
+  <circle id="core-glow" cx="32" cy="32" r="14" fill="url(#sf-logo-halo-grad)"/>
+  <g id="rec-core">
+    <circle cx="32" cy="32" r="8" fill="url(#sf-logo-core-grad)"/>
+    <circle cx="29.5" cy="29.5" r="2" fill="#F8FAFC" opacity="0.55"/>
+  </g>
+</svg>

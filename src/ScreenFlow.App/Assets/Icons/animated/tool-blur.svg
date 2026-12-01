@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <defs>
+    <linearGradient id="sf-blur-shimmer-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#F8FAFC" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#06B6D4" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="sf-shield-clip">
+      <path d="M12 3.4 5.2 6v5.2c0 4.5 2.9 7.8 6.8 9.2 3.9-1.4 6.8-4.7 6.8-9.2V6L12 3.4Z"/>
+    </clipPath>
+  </defs>
+  <style>
+    #shimmer-band { animation: sf-blur-shimmer 2s linear infinite; }
+    #mosaic-grid rect { animation: sf-mosaic-fade 2s ease-in-out infinite; }
+    @keyframes sf-blur-shimmer { 0% { transform: translateX(-18px); } 100% { transform: translateX(20px); } }
+    @keyframes sf-mosaic-fade { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.95; } }
+  </style>
+  <g clip-path="url(#sf-shield-clip)">
+    <g id="mosaic-grid">
+      <rect x="6" y="6.5" width="3" height="3" rx="0.5" fill="#3B82F6" opacity="0.55"/>
+      <rect x="9.5" y="6.5" width="3" height="3" rx="0.5" fill="#8B5CF6" opacity="0.7"/>
+      <rect x="13" y="6.5" width="3" height="3" rx="0.5" fill="#06B6D4" opacity="0.5"/>
+      <rect x="7.5" y="10" width="3" height="3" rx="0.5" fill="#06B6D4" opacity="0.7"/>
+      <rect x="11" y="10" width="3" height="3" rx="0.5" fill="#3B82F6" opacity="0.85"/>
+      <rect x="14.5" y="10" width="3" height="3" rx="0.5" fill="#8B5CF6" opacity="0.55"/>
+      <rect x="8.8" y="13.5" width="3" height="3" rx="0.5" fill="#8B5CF6" opacity="0.65"/>
+      <rect x="12.3" y="13.5" width="3" height="3" rx="0.5" fill="#06B6D4" opacity="0.6"/>
+    </g>
+    <polygon id="shimmer-band" points="7,2 12,2 8,22 3,22" fill="url(#sf-blur-shimmer-grad)"/>
+  </g>
+  <path id="privacy-shield" d="M12 2.8 4.6 5.6v5.6c0 4.8 3.2 8.4 7.4 9.9 4.2-1.5 7.4-5.1 7.4-9.9V5.6L12 2.8Z" fill="none" stroke="#CBD5E1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

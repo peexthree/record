@@ -1,5 +1,5 @@
 #define MyAppName "ScreenFlow"
-#define MyAppVersion "1.3.1"
+#define MyAppVersion "1.4.0"
 #define MyAppPublisher "ScreenFlow"
 #define MyAppExeName "ScreenFlow.exe"
 #define PublishDir "..\dist\publish"
@@ -15,6 +15,8 @@ AllowNoIcons=yes
 OutputDir=..\dist
 OutputBaseFilename=ScreenFlow_Setup_v{#MyAppVersion}
 SetupIconFile=..\src\ScreenFlow.App\Assets\app.ico
+WizardImageFile=wizard.bmp
+WizardImageStretch=yes
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern

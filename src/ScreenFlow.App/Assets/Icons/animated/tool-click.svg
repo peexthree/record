@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <defs>
+    <linearGradient id="sf-click-grad" x1="3" y1="3" x2="14" y2="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <style>
+    #click-ring-1, #click-ring-2 { transform-origin: 8.2px 8.2px; }
+    #click-ring-1 { animation: sf-click-ripple 1.6s ease-out infinite 0s; }
+    #click-ring-2 { animation: sf-click-ripple 1.6s ease-out infinite 0.45s; }
+    #cursor-arrow { transform-origin: 12px 12px; animation: sf-cursor-tap 1.6s ease-in-out infinite; }
+    @keyframes sf-click-ripple { 0% { transform: scale(0.45); opacity: 0.95; } 100% { transform: scale(1.65); opacity: 0; } }
+    @keyframes sf-cursor-tap { 0%, 100% { transform: translate(0,0) scale(1); } 25% { transform: translate(-0.8px,-0.8px) scale(0.93); } 55% { transform: translate(0,0) scale(1); } }
+  </style>
+  <circle id="click-ring-1" cx="8.2" cy="8.2" r="3.4" fill="none" stroke="url(#sf-click-grad)" stroke-width="1.7"/>
+  <circle id="click-ring-2" cx="8.2" cy="8.2" r="5.2" fill="none" stroke="url(#sf-click-grad)" stroke-width="1.5"/>
+  <path id="cursor-arrow" d="M9.4 9.4l4.2 10.8 1.8-3.8 3.8-1.8L9.4 9.4Z" fill="#131B2E" stroke="#CBD5E1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -26,7 +26,7 @@ if (Test-Path $ffmpegSrc) {
 }
 
 Write-Host "2. Creating Portable ZIP..." -ForegroundColor Cyan
-$zipPath = Join-Path $distDir "ScreenFlow_Portable_v1.3.1.zip"
+$zipPath = Join-Path $distDir "ScreenFlow_Portable_v1.4.0.zip"
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 Compress-Archive -Path "$publishDir\*" -DestinationPath $zipPath -CompressionLevel Optimal
 

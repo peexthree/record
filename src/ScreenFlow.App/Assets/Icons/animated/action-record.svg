@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <defs>
+    <linearGradient id="sf-rec-grad" x1="7" y1="7" x2="17" y2="17" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EF4444"/>
+      <stop offset="100%" stop-color="#F43F5E"/>
+    </linearGradient>
+  </defs>
+  <style>
+    #rec-pulse-ring { transform-origin: 12px 12px; animation: sf-rec-ring 1.7s ease-out infinite; }
+    #rec-dot { transform-origin: 12px 12px; animation: sf-rec-dot 1.7s ease-in-out infinite; }
+    @keyframes sf-rec-ring { 0% { transform: scale(0.75); opacity: 0.95; } 100% { transform: scale(1.32); opacity: 0; } }
+    @keyframes sf-rec-dot { 0%, 100% { transform: scale(0.92); } 50% { transform: scale(1.1); } }
+  </style>
+  <circle id="rec-pulse-ring" cx="12" cy="12" r="8.2" fill="none" stroke="url(#sf-rec-grad)" stroke-width="1.8"/>
+  <circle id="rec-outer-ring" cx="12" cy="12" r="8.5" fill="none" stroke="#CBD5E1" stroke-width="1.8"/>
+  <circle id="rec-dot" cx="12" cy="12" r="4.4" fill="url(#sf-rec-grad)"/>
+</svg>

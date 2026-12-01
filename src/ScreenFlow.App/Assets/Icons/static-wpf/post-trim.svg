@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <defs>
+    <linearGradient id="sf-trim-grad" x1="3" y1="19" x2="21" y2="19" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <g id="timeline-bar">
+    <path d="M3 19.5h18" fill="none" stroke="url(#sf-trim-grad)" stroke-width="2" stroke-linecap="round"/>
+    <path d="M12 17.5v3.6" fill="none" stroke="#F43F5E" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+  <g id="blade-top" fill="none" stroke="#CBD5E1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="5.8" cy="6.6" r="2.3"/>
+    <path d="M7.9 7.7 19.4 13.6"/>
+  </g>
+  <g id="blade-bottom" fill="none" stroke="#CBD5E1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="5.8" cy="13.4" r="2.3"/>
+    <path d="M7.9 12.3 19.4 6.4"/>
+  </g>
+  <circle id="pivot-pin" cx="11.6" cy="10" r="1" fill="#06B6D4"/>
+</svg>

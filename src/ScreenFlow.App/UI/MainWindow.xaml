@@ -30,7 +30,7 @@
                         <TextBlock Text="ScreenFlow" FontSize="20" FontWeight="Bold" Foreground="#F8FAFC"/>
                         <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1"
                                 CornerRadius="5" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="v1.3.1" FontSize="10.5" FontWeight="SemiBold" Foreground="#60A5FA"/>
+                            <TextBlock Text="v1.4.0" FontSize="10.5" FontWeight="SemiBold" Foreground="#60A5FA"/>
                         </Border>
                     </StackPanel>
                     <TextBlock Text="Универсальная студия записи экрана" FontSize="11.5" Foreground="#64748B"/>
@@ -90,8 +90,14 @@
                                 <RadioButton x:Name="RbModeRegion" Style="{StaticResource ModeCardRadio}" GroupName="CaptureMode"
                                              IsChecked="True" Checked="OnCaptureModeChanged">
                                     <StackPanel HorizontalAlignment="Center">
-                                        <Path Data="M3,7V5a2,2,0,0,1,2-2H7 M17,3h2a2,2,0,0,1,2,2V7 M21,17v2a2,2,0,0,1-2,2H17 M7,21H5a2,2,0,0,1-2-2V17 M8,8H16V16H8Z"
-                                              Stroke="#60A5FA" StrokeThickness="1.8" Width="20" Height="20" Stretch="Uniform" Margin="0,0,0,5"/>
+                                        <Viewbox Width="24" Height="24" Margin="0,0,0,5">
+                                            <Canvas Width="24" Height="24">
+                                                <Path Data="M3.5 8V5.5a2 2 0 0 1 2-2H8 M16 3.5h2.5a2 2 0 0 1 2 2V8 M20.5 16v2.5a2 2 0 0 1-2 2H16 M8 20.5H5.5a2 2 0 0 1-2-2V16"
+                                                      Stroke="#38BDF8" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                <Rectangle x:Name="RegionDashRect" Canvas.Left="7" Canvas.Top="7" Width="10" Height="10" RadiusX="1.5" RadiusY="1.5"
+                                                           Fill="#1A3B82F6" Stroke="#CBD5E1" StrokeThickness="1.6" StrokeDashArray="2 2"/>
+                                            </Canvas>
+                                        </Viewbox>
                                         <TextBlock Text="Область" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                                     </StackPanel>
                                 </RadioButton>
@@ -99,8 +105,14 @@
                                 <RadioButton x:Name="RbModeScreen" Style="{StaticResource ModeCardRadio}" GroupName="CaptureMode"
                                              Checked="OnCaptureModeChanged">
                                     <StackPanel HorizontalAlignment="Center">
-                                        <Path Data="M2,4A2,2,0,0,1,4,2H20a2,2,0,0,1,2,2V16a2,2,0,0,1-2,2H4a2,2,0,0,1-2-2Z M8,21H16 M12,18V21"
-                                              Stroke="#38BDF8" StrokeThickness="1.8" Width="20" Height="20" Stretch="Uniform" Margin="0,0,0,5"/>
+                                        <Viewbox Width="24" Height="24" Margin="0,0,0,5">
+                                            <Canvas Width="24" Height="24">
+                                                <Rectangle Canvas.Left="2.5" Canvas.Top="4" Width="19" Height="12.5" RadiusX="2" RadiusY="2"
+                                                           Fill="#143B82F6" Stroke="#CBD5E1" StrokeThickness="1.8"/>
+                                                <Path Data="M12 16.5V20 M8.5 20h7" Stroke="#CBD5E1" StrokeThickness="1.8" StrokeStartLineCap="Round"/>
+                                                <Rectangle Canvas.Left="5" Canvas.Top="6.5" Width="14" Height="7.5" RadiusX="1" RadiusY="1" Fill="#2206B6D4"/>
+                                            </Canvas>
+                                        </Viewbox>
                                         <TextBlock Text="Весь экран" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                                     </StackPanel>
                                 </RadioButton>
@@ -108,8 +120,18 @@
                                 <RadioButton x:Name="RbModeWindow" Style="{StaticResource ModeCardRadio}" GroupName="CaptureMode"
                                              Checked="OnCaptureModeChanged">
                                     <StackPanel HorizontalAlignment="Center">
-                                        <Path Data="M3,5A2,2,0,0,1,5,3H19a2,2,0,0,1,2,2V19a2,2,0,0,1-2,2H5a2,2,0,0,1-2-2Z M3,8H21 M7,5.5H7.01 M10,5.5H10.01"
-                                              Stroke="#A78BFA" StrokeThickness="1.8" Width="20" Height="20" Stretch="Uniform" Margin="0,0,0,5"/>
+                                        <Viewbox Width="24" Height="24" Margin="0,0,0,5">
+                                            <Canvas Width="24" Height="24">
+                                                <Rectangle Canvas.Left="2.5" Canvas.Top="4" Width="19" Height="16" RadiusX="2.5" RadiusY="2.5"
+                                                           Stroke="#CBD5E1" StrokeThickness="1.8"/>
+                                                <Line X1="2.5" Y1="9.2" X2="21.5" Y2="9.2" Stroke="#CBD5E1" StrokeThickness="1.6"/>
+                                                <Ellipse Canvas.Left="4.8" Canvas.Top="5.6" Width="2.1" Height="2.1" Fill="#EF4444"/>
+                                                <Ellipse Canvas.Left="7.8" Canvas.Top="5.6" Width="2.1" Height="2.1" Fill="#F59E0B"/>
+                                                <Ellipse Canvas.Left="10.8" Canvas.Top="5.6" Width="2.1" Height="2.1" Fill="#10B981"/>
+                                                <Path Data="M6.2 13.2h5.2" Stroke="#38BDF8" StrokeThickness="1.7" StrokeStartLineCap="Round"/>
+                                                <Path Data="M6.2 16.4h9.6" Stroke="#3B82F6" StrokeThickness="1.7" StrokeStartLineCap="Round" Opacity="0.65"/>
+                                            </Canvas>
+                                        </Viewbox>
                                         <TextBlock Text="Окно" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                                     </StackPanel>
                                 </RadioButton>
