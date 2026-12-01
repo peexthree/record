@@ -32,43 +32,80 @@ public static class UpdateService
 
     public static async Task<UpdateInfo?> CheckForUpdatesAsync()
     {
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(6) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("ScreenFlow-Updater/1.3");
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("ScreenFlow-Updater/1.6");
         http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
 
-        var json = await http.GetStringAsync(LatestReleaseApi);
-        using var doc = JsonDocument.Parse(json);
-        var root = doc.RootElement;
-
-        string tagName = root.GetProperty("tag_name").GetString() ?? "0.0.0";
-        string cleanVer = tagName.TrimStart('v', 'V').Split('-')[0];
-        if (!Version.TryParse(cleanVer, out var latest))
-            return null;
-
-        if (latest <= CurrentVersion)
-            return null;
-
-        string notes = root.TryGetProperty("body", out var bodyEl) ? (bodyEl.GetString() ?? "") : "";
-        string? setupUrl = null;
-        string? portableUrl = null;
-
-        if (root.TryGetProperty("assets", out var assetsEl) && assetsEl.ValueKind == JsonValueKind.Array)
+        try
         {
-            foreach (var asset in assetsEl.EnumerateArray())
+            var json = await http.GetStringAsync(LatestReleaseApi);
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+
+            string tagName = root.GetProperty("tag_name").GetString() ?? "0.0.0";
+            string cleanVer = tagName.TrimStart('v', 'V').Split('-')[0];
+            if (!Version.TryParse(cleanVer, out var latest))
+                return null;
+
+            if (latest <= CurrentVersion)
+                return null;
+
+            string notes = root.TryGetProperty("body", out var bodyEl) ? (bodyEl.GetString() ?? "") : "";
+            string? setupUrl = null;
+            string? portableUrl = null;
+
+            if (root.TryGetProperty("assets", out var assetsEl) && assetsEl.ValueKind == JsonValueKind.Array)
             {
-                string name = asset.GetProperty("name").GetString() ?? "";
-                string url = asset.GetProperty("browser_download_url").GetString() ?? "";
-                if (!IsTrustedGitHubUrl(url))
-                    continue;
+                foreach (var asset in assetsEl.EnumerateArray())
+                {
+                    string name = asset.GetProperty("name").GetString() ?? "";
+                    string url = asset.GetProperty("browser_download_url").GetString() ?? "";
+                    if (!IsTrustedGitHubUrl(url))
+                        continue;
 
-                if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && name.Contains("Setup", StringComparison.OrdinalIgnoreCase))
-                    setupUrl = url;
-                else if (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && name.Contains("Portable", StringComparison.OrdinalIgnoreCase))
-                    portableUrl = url;
+                    if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && name.Contains("Setup", StringComparison.OrdinalIgnoreCase))
+                        setupUrl = url;
+                    else if (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && name.Contains("Portable", StringComparison.OrdinalIgnoreCase))
+                        portableUrl = url;
+                }
             }
-        }
 
-        return new UpdateInfo(latest, tagName, notes, setupUrl, portableUrl);
+            return new UpdateInfo(latest, tagName, notes, setupUrl, portableUrl);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            throw;
+        }
+        catch
+        {
+            // Fallback: use github.com/releases/latest redirect (no 60/hr API rate limit)
+            return await CheckViaWebRedirectAsync();
+        }
+    }
+
+    private static async Task<UpdateInfo?> CheckViaWebRedirectAsync()
+    {
+        using var handler = new HttpClientHandler { AllowAutoRedirect = false };
+        using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("ScreenFlow-Updater/1.6");
+
+        using var resp = await http.GetAsync("https://github.com/peexthree/record/releases/latest");
+        if (resp.Headers.Location == null)
+            return null;
+
+        string loc = resp.Headers.Location.ToString();
+        int idx = loc.LastIndexOf("/tag/", StringComparison.OrdinalIgnoreCase);
+        if (idx < 0)
+            return null;
+
+        string tagName = loc[(idx + 5)..].Trim('/');
+        string cleanVer = tagName.TrimStart('v', 'V').Split('-')[0];
+        if (!Version.TryParse(cleanVer, out var latest) || latest <= CurrentVersion)
+            return null;
+
+        string setupUrl = $"https://github.com/peexthree/record/releases/download/{tagName}/ScreenFlow_Setup_{tagName}.exe";
+        string portableUrl = $"https://github.com/peexthree/record/releases/download/{tagName}/ScreenFlow_Portable_{tagName}.zip";
+        return new UpdateInfo(latest, tagName, $"Доступна новая версия ScreenFlow {tagName}.", setupUrl, portableUrl);
     }
 
     private static bool IsTrustedGitHubUrl(string url)

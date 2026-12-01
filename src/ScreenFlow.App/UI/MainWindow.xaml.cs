@@ -249,9 +249,9 @@ public partial class MainWindow : Window
         {
             UpdateStatusText.Text = "На GitHub пока нет опубликованных релизов.";
         }
-        catch
+        catch (Exception ex)
         {
-            UpdateStatusText.Text = "Не удалось проверить обновления (проверьте интернет).";
+            UpdateStatusText.Text = $"Ошибка проверки обновлений: {ex.Message}";
         }
         BtnCheckUpdates.IsEnabled = true;
     }
