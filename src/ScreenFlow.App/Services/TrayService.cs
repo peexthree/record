@@ -1,0 +1,87 @@
+using System.Drawing;
+using System.Windows.Forms;
+using ScreenFlow.App.Interop;
+
+namespace ScreenFlow.App.Services;
+
+public sealed class TrayService : IDisposable
+{
+    private readonly NotifyIcon _notifyIcon;
+    private readonly ToolStripMenuItem _startStopItem;
+    private readonly ToolStripMenuItem _pauseResumeItem;
+    private nint _hIcon;
+
+    public event Action? ShowWindowRequested;
+    public event Action? StartStopRequested;
+    public event Action? PauseResumeRequested;
+    public event Action? ScreenshotRequested;
+    public event Action? ExitRequested;
+
+    public TrayService()
+    {
+        _startStopItem = new ToolStripMenuItem("Начать запись", null, (_, _) => StartStopRequested?.Invoke());
+        _pauseResumeItem = new ToolStripMenuItem("Пауза", null, (_, _) => PauseResumeRequested?.Invoke())
+        {
+            Enabled = false
+        };
+
+        var menu = new ContextMenuStrip();
+        menu.Items.Add(new ToolStripMenuItem("Открыть ScreenFlow", null, (_, _) => ShowWindowRequested?.Invoke()));
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(_startStopItem);
+        menu.Items.Add(_pauseResumeItem);
+        menu.Items.Add(new ToolStripMenuItem("Скриншот", null, (_, _) => ScreenshotRequested?.Invoke()));
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(new ToolStripMenuItem("Выход", null, (_, _) => ExitRequested?.Invoke()));
+
+        _notifyIcon = new NotifyIcon
+        {
+            Icon = CreateAppIcon(),
+            Text = "ScreenFlow — Запись экрана",
+            Visible = true,
+            ContextMenuStrip = menu
+        };
+
+        _notifyIcon.DoubleClick += (_, _) => ShowWindowRequested?.Invoke();
+    }
+
+    public void UpdateRecordingState(bool isRecording, bool isPaused)
+    {
+        _startStopItem.Text = isRecording ? "Остановить запись" : "Начать запись";
+        _pauseResumeItem.Enabled = isRecording;
+        _pauseResumeItem.Text = isPaused ? "Продолжить" : "Пауза";
+        _notifyIcon.Text = isRecording
+            ? (isPaused ? "ScreenFlow — Пауза" : "ScreenFlow — Идет запись...")
+            : "ScreenFlow — Запись экрана";
+    }
+
+    public void ShowBalloon(string title, string message)
+    {
+        _notifyIcon.ShowBalloonTip(2500, title, message, ToolTipIcon.Info);
+    }
+
+    private Icon CreateAppIcon()
+    {
+        using var bmp = new Bitmap(32, 32);
+        using var g = Graphics.FromImage(bmp);
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        g.Clear(Color.Transparent);
+        using var bgBrush = new SolidBrush(Color.FromArgb(30, 41, 59));
+        g.FillEllipse(bgBrush, 1, 1, 30, 30);
+        using var recBrush = new SolidBrush(Color.FromArgb(239, 68, 68));
+        g.FillEllipse(recBrush, 8, 8, 16, 16);
+        _hIcon = bmp.GetHicon();
+        return Icon.FromHandle(_hIcon);
+    }
+
+    public void Dispose()
+    {
+        _notifyIcon.Visible = false;
+        _notifyIcon.Dispose();
+        if (_hIcon != nint.Zero)
+        {
+            NativeMethods.DestroyIcon(_hIcon);
+            _hIcon = nint.Zero;
+        }
+    }
+}

@@ -1,0 +1,81 @@
+<UserControl x:Class="ScreenFlow.App.UI.Controls.AnimatedLogo"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="48" Height="48">
+    <Grid>
+        <!-- Ambient Glow -->
+        <Ellipse Width="46" Height="46" Opacity="0.35">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Color="#EF4444" Offset="0"/>
+                    <GradientStop Color="#3B82F6" Offset="0.6"/>
+                    <GradientStop Color="Transparent" Offset="1"/>
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
+
+        <!-- Outer Rotating SVG-style Dashed Ring -->
+        <Ellipse x:Name="OuterRing" Width="40" Height="40"
+                 StrokeThickness="2"
+                 StrokeDashArray="6 4"
+                 RenderTransformOrigin="0.5,0.5">
+            <Ellipse.Stroke>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#3B82F6" Offset="0"/>
+                    <GradientStop Color="#06B6D4" Offset="0.5"/>
+                    <GradientStop Color="#EF4444" Offset="1"/>
+                </LinearGradientBrush>
+            </Ellipse.Stroke>
+            <Ellipse.RenderTransform>
+                <RotateTransform x:Name="RingRotate" Angle="0"/>
+            </Ellipse.RenderTransform>
+        </Ellipse>
+
+        <!-- Inner Dark Lens -->
+        <Ellipse Width="28" Height="28" Fill="#0F172A" Stroke="#334155" StrokeThickness="1.5"/>
+
+        <!-- Pulsing Recording Core -->
+        <Ellipse x:Name="CoreDot" Width="12" Height="12" RenderTransformOrigin="0.5,0.5">
+            <Ellipse.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#F87171" Offset="0"/>
+                    <GradientStop Color="#EF4444" Offset="1"/>
+                </LinearGradientBrush>
+            </Ellipse.Fill>
+            <Ellipse.RenderTransform>
+                <ScaleTransform x:Name="CoreScale" ScaleX="1" ScaleY="1"/>
+            </Ellipse.RenderTransform>
+        </Ellipse>
+
+        <!-- Specular Highlight -->
+        <Path Data="M 18,16 A 8,8 0 0 1 25,13" Stroke="#60FFFFFF" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+    </Grid>
+
+    <UserControl.Triggers>
+        <EventTrigger RoutedEvent="Loaded">
+            <BeginStoryboard>
+                <Storyboard RepeatBehavior="Forever">
+                    <DoubleAnimation Storyboard.TargetName="RingRotate"
+                                     Storyboard.TargetProperty="Angle"
+                                     From="0" To="360" Duration="0:0:12"/>
+                    <DoubleAnimation Storyboard.TargetName="CoreScale"
+                                     Storyboard.TargetProperty="ScaleX"
+                                     From="0.88" To="1.15" Duration="0:0:1.2"
+                                     AutoReverse="True">
+                        <DoubleAnimation.EasingFunction>
+                            <SineEase EasingMode="EaseInOut"/>
+                        </DoubleAnimation.EasingFunction>
+                    </DoubleAnimation>
+                    <DoubleAnimation Storyboard.TargetName="CoreScale"
+                                     Storyboard.TargetProperty="ScaleY"
+                                     From="0.88" To="1.15" Duration="0:0:1.2"
+                                     AutoReverse="True">
+                        <DoubleAnimation.EasingFunction>
+                            <SineEase EasingMode="EaseInOut"/>
+                        </DoubleAnimation.EasingFunction>
+                    </DoubleAnimation>
+                </Storyboard>
+            </BeginStoryboard>
+        </EventTrigger>
+    </UserControl.Triggers>
+</UserControl>

@@ -1,0 +1,38 @@
+<UserControl x:Class="ScreenFlow.App.UI.Controls.AnimatedEqualizer"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="26" Height="18">
+    <Grid VerticalAlignment="Bottom">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+            <Rectangle x:Name="Bar1" Width="3" Height="14" RadiusX="1.5" RadiusY="1.5" Fill="#06B6D4" Margin="1,0" RenderTransformOrigin="0.5,1">
+                <Rectangle.RenderTransform><ScaleTransform x:Name="S1" ScaleY="0.4"/></Rectangle.RenderTransform>
+            </Rectangle>
+            <Rectangle x:Name="Bar2" Width="3" Height="16" RadiusX="1.5" RadiusY="1.5" Fill="#3B82F6" Margin="1,0" RenderTransformOrigin="0.5,1">
+                <Rectangle.RenderTransform><ScaleTransform x:Name="S2" ScaleY="0.9"/></Rectangle.RenderTransform>
+            </Rectangle>
+            <Rectangle x:Name="Bar3" Width="3" Height="18" RadiusX="1.5" RadiusY="1.5" Fill="#60A5FA" Margin="1,0" RenderTransformOrigin="0.5,1">
+                <Rectangle.RenderTransform><ScaleTransform x:Name="S3" ScaleY="0.5"/></Rectangle.RenderTransform>
+            </Rectangle>
+            <Rectangle x:Name="Bar4" Width="3" Height="15" RadiusX="1.5" RadiusY="1.5" Fill="#3B82F6" Margin="1,0" RenderTransformOrigin="0.5,1">
+                <Rectangle.RenderTransform><ScaleTransform x:Name="S4" ScaleY="0.8"/></Rectangle.RenderTransform>
+            </Rectangle>
+            <Rectangle x:Name="Bar5" Width="3" Height="12" RadiusX="1.5" RadiusY="1.5" Fill="#8B5CF6" Margin="1,0" RenderTransformOrigin="0.5,1">
+                <Rectangle.RenderTransform><ScaleTransform x:Name="S5" ScaleY="0.3"/></Rectangle.RenderTransform>
+            </Rectangle>
+        </StackPanel>
+    </Grid>
+
+    <UserControl.Triggers>
+        <EventTrigger RoutedEvent="Loaded">
+            <BeginStoryboard>
+                <Storyboard RepeatBehavior="Forever">
+                    <DoubleAnimation Storyboard.TargetName="S1" Storyboard.TargetProperty="ScaleY" From="0.3" To="1.0" Duration="0:0:0.45" AutoReverse="True"/>
+                    <DoubleAnimation Storyboard.TargetName="S2" Storyboard.TargetProperty="ScaleY" From="0.95" To="0.35" Duration="0:0:0.55" AutoReverse="True"/>
+                    <DoubleAnimation Storyboard.TargetName="S3" Storyboard.TargetProperty="ScaleY" From="0.4" To="1.0" Duration="0:0:0.40" AutoReverse="True"/>
+                    <DoubleAnimation Storyboard.TargetName="S4" Storyboard.TargetProperty="ScaleY" From="0.85" To="0.3" Duration="0:0:0.60" AutoReverse="True"/>
+                    <DoubleAnimation Storyboard.TargetName="S5" Storyboard.TargetProperty="ScaleY" From="0.25" To="0.95" Duration="0:0:0.50" AutoReverse="True"/>
+                </Storyboard>
+            </BeginStoryboard>
+        </EventTrigger>
+    </UserControl.Triggers>
+</UserControl>

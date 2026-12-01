@@ -1,0 +1,108 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace ScreenFlow.App.Models;
+
+public sealed class AppSettings
+{
+    public CaptureMode CaptureMode { get; set; } = CaptureMode.Region;
+    public CaptureRegion LastRegion { get; set; } = new(100, 100, 1280, 720);
+    public string? SelectedMonitorDevice { get; set; }
+
+    public bool IsAdvancedMode { get; set; } = false;
+    public QualityPreset QualityPreset { get; set; } = QualityPreset.Standard;
+
+    // Advanced video settings
+    public int ManualFps { get; set; } = 30;
+    public VideoEncoderOption EncoderOption { get; set; } = VideoEncoderOption.Auto;
+    public ContainerFormat ContainerFormat { get; set; } = ContainerFormat.Mp4;
+    public RateControlMode RateControlMode { get; set; } = RateControlMode.Crf;
+    public int CrfValue { get; set; } = 22;
+    public int BitrateKbps { get; set; } = 6000;
+
+    // Audio settings
+    public bool CaptureSystemAudio { get; set; } = true;
+    public double SystemAudioVolume { get; set; } = 1.0;
+    public bool CaptureMicrophone { get; set; } = true;
+    public string? SelectedMicrophoneId { get; set; }
+    public double MicrophoneVolume { get; set; } = 1.0;
+    public bool EnableNoiseSuppression { get; set; } = false;
+    public bool SeparateAudioTracks { get; set; } = false;
+
+    // Presentation & Viral Overlays (all off by default per spec)
+    public bool EnableWebcamOverlay { get; set; } = false;
+    public bool WebcamCircleShape { get; set; } = true;
+    public bool WebcamMirror { get; set; } = true;
+    public bool EnableClickHighlight { get; set; } = false;
+    public bool EnableKeystrokeHud { get; set; } = false;
+    public bool AutoFadeAnnotations { get; set; } = false;
+
+    // Output & behavior
+    public string OutputDirectory { get; set; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),
+        "ScreenFlow");
+    public string FileNamePattern { get; set; } = "Запись_{0:yyyy-MM-dd_HH-mm-ss}";
+    public bool CountdownEnabled { get; set; } = true;
+    public bool ShowPreviewAfterStop { get; set; } = true;
+    public bool MinimizeToTray { get; set; } = true;
+
+    // Global Hotkeys (VirtualKey + Modifiers)
+    public string HotkeyStartStop { get; set; } = "Ctrl+Shift+R";
+    public string HotkeyPauseResume { get; set; } = "Ctrl+Shift+P";
+    public string HotkeyScreenshot { get; set; } = "Ctrl+Shift+S";
+    public string HotkeyDraw { get; set; } = "Ctrl+Shift+D";
+}
+
+public sealed class SettingsService
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    private readonly string _settingsPath;
+
+    public AppSettings Current { get; private set; }
+
+    public SettingsService()
+    {
+        // Portable-friendly: store settings.json next to executable
+        _settingsPath = Path.Combine(AppContext.BaseDirectory, "settings.json");
+        Current = Load();
+    }
+
+    private AppSettings Load()
+    {
+        try
+        {
+            if (File.Exists(_settingsPath))
+            {
+                var json = File.ReadAllText(_settingsPath);
+                var loaded = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
+                if (loaded != null)
+                    return loaded;
+            }
+        }
+        catch
+        {
+            // Fallback to defaults if corrupted
+        }
+
+        return new AppSettings();
+    }
+
+    public void Save()
+    {
+        try
+        {
+            var json = JsonSerializer.Serialize(Current, JsonOptions);
+            File.WriteAllText(_settingsPath, json);
+        }
+        catch
+        {
+            // Ignore write errors in read-only directories
+        }
+    }
+}
