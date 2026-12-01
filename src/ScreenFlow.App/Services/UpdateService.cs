@@ -91,12 +91,37 @@ public static class UpdateService
             string setupPath = Path.Combine(Path.GetTempPath(), $"ScreenFlow_Setup_{info.TagName}.exe");
             await DownloadFileAsync(http, info.SetupUrl, setupPath, progress);
 
-            Process.Start(new ProcessStartInfo
+            string exePath = Path.Combine(AppContext.BaseDirectory.TrimEnd('\\'), "ScreenFlow.exe");
+            int currentPid = Environment.ProcessId;
+
+            string psSetupScript = """
+                $pidToWait = [int]$env:SF_PID
+                $setup = $env:SF_SETUP
+                $exe = $env:SF_EXE
+                while (Get-Process -Id $pidToWait -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 250 }
+                $p = Start-Process -FilePath $setup -ArgumentList '/SILENT','/CLOSEAPPLICATIONS' -PassThru -Wait
+                if (Test-Path $exe) { Start-Process -FilePath $exe }
+                Remove-Item -Path $setup -Force -ErrorAction SilentlyContinue
+                """;
+
+            var psi = new ProcessStartInfo
             {
-                FileName = setupPath,
-                Arguments = "/SILENT /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS",
-                UseShellExecute = true
-            });
+                FileName = "powershell.exe",
+                WindowStyle = ProcessWindowStyle.Hidden,
+                CreateNoWindow = true,
+                UseShellExecute = false
+            };
+            psi.ArgumentList.Add("-NoProfile");
+            psi.ArgumentList.Add("-ExecutionPolicy");
+            psi.ArgumentList.Add("Bypass");
+            psi.ArgumentList.Add("-Command");
+            psi.ArgumentList.Add(psSetupScript);
+
+            psi.Environment["SF_PID"] = currentPid.ToString();
+            psi.Environment["SF_SETUP"] = setupPath;
+            psi.Environment["SF_EXE"] = exePath;
+
+            Process.Start(psi);
             return true;
         }
 
