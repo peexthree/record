@@ -3,10 +3,12 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Windows.Devices.Enumeration;
 using Windows.Graphics.Imaging;
 using Windows.Media.Capture;
 using Windows.Media.Capture.Frames;
 using Windows.Media.MediaProperties;
+using ScreenFlow.App.Models;
 
 namespace ScreenFlow.App.UI.Overlays;
 
@@ -15,10 +17,13 @@ public partial class WebcamOverlayWindow : Window
     private MediaCapture? _mediaCapture;
     private MediaFrameReader? _frameReader;
     private WriteableBitmap? _bitmap;
+    private byte[]? _pixelBuffer;
+    private readonly string? _cameraId;
 
-    public WebcamOverlayWindow(bool circleShape, bool mirror)
+    public WebcamOverlayWindow(bool circleShape, bool mirror, string? cameraId = null)
     {
         InitializeComponent();
+        _cameraId = cameraId;
         ApplyStyle(circleShape, mirror);
 
         Loaded += async (_, _) =>
@@ -30,6 +35,21 @@ public partial class WebcamOverlayWindow : Window
         };
 
         Closed += async (_, _) => await StopCameraAsync();
+    }
+
+    public static async Task<List<WebcamDeviceInfo>> GetWebcamsAsync()
+    {
+        var list = new List<WebcamDeviceInfo>();
+        try
+        {
+            var devices = await DeviceInformation.FindAllAsync(DeviceClass.VideoCapture);
+            foreach (var d in devices)
+            {
+                list.Add(new WebcamDeviceInfo(d.Id, d.Name));
+            }
+        }
+        catch { }
+        return list;
     }
 
     public void ApplyStyle(bool circleShape, bool mirror)
@@ -54,11 +74,15 @@ public partial class WebcamOverlayWindow : Window
         try
         {
             _mediaCapture = new MediaCapture();
-            await _mediaCapture.InitializeAsync(new MediaCaptureInitializationSettings
+            var initSettings = new MediaCaptureInitializationSettings
             {
                 StreamingCaptureMode = StreamingCaptureMode.Video,
                 MemoryPreference = MediaCaptureMemoryPreference.Cpu
-            });
+            };
+            if (!string.IsNullOrEmpty(_cameraId))
+                initSettings.VideoDeviceId = _cameraId;
+
+            await _mediaCapture.InitializeAsync(initSettings);
 
             var frameSource = _mediaCapture.FrameSources.Values
                 .FirstOrDefault(s => s.Info.SourceKind == MediaFrameSourceKind.Color);
@@ -92,7 +116,10 @@ public partial class WebcamOverlayWindow : Window
 
         int w = bgra.PixelWidth;
         int h = bgra.PixelHeight;
-        byte[] pixels = new byte[w * h * 4];
+        int needed = w * h * 4;
+        if (_pixelBuffer == null || _pixelBuffer.Length != needed)
+            _pixelBuffer = new byte[needed];
+        byte[] pixels = _pixelBuffer;
         bgra.CopyToBuffer(pixels.AsBuffer());
 
         Dispatcher.BeginInvoke(() =>

@@ -98,10 +98,16 @@ public static class UpdateService
             string appDir = AppContext.BaseDirectory.TrimEnd('\\');
             string exePath = Path.Combine(appDir, "ScreenFlow.exe");
             string cmdPath = Path.Combine(Path.GetTempPath(), $"screenflow_update_{Guid.NewGuid():N}.cmd");
+            int currentPid = Environment.ProcessId;
 
             string script = $"""
                 @echo off
-                timeout /t 2 /nobreak >nul
+                :waitloop
+                tasklist /FI "PID eq {currentPid}" 2>NUL | find /I "{currentPid}" >NUL
+                if not errorlevel 1 (
+                    timeout /t 1 /nobreak >nul
+                    goto waitloop
+                )
                 xcopy "{extractDir}\*" "{appDir}\" /E /Y /I >nul
                 start "" "{exePath}"
                 rmdir /s /q "{extractDir}" >nul 2>&1

@@ -28,13 +28,19 @@ public sealed class HotkeyService : IDisposable
         _hwndSource?.AddHook(WndProc);
     }
 
-    public void RegisterAll(string startStop, string pauseResume, string screenshot, string draw = "Ctrl+Shift+D")
+    public List<string> RegisterAll(string startStop, string pauseResume, string screenshot, string draw = "Ctrl+Shift+D")
     {
         UnregisterAll();
-        TryRegister(HotkeyStartStopId, startStop);
-        TryRegister(HotkeyPauseResumeId, pauseResume);
-        TryRegister(HotkeyScreenshotId, screenshot);
-        TryRegister(HotkeyDrawId, draw);
+        var conflicts = new List<string>();
+        if (!TryRegister(HotkeyStartStopId, startStop) && !string.IsNullOrWhiteSpace(startStop))
+            conflicts.Add($"Старт/Стоп ({startStop})");
+        if (!TryRegister(HotkeyPauseResumeId, pauseResume) && !string.IsNullOrWhiteSpace(pauseResume))
+            conflicts.Add($"Пауза ({pauseResume})");
+        if (!TryRegister(HotkeyScreenshotId, screenshot) && !string.IsNullOrWhiteSpace(screenshot))
+            conflicts.Add($"Скриншот ({screenshot})");
+        if (!TryRegister(HotkeyDrawId, draw) && !string.IsNullOrWhiteSpace(draw))
+            conflicts.Add($"Рисование ({draw})");
+        return conflicts;
     }
 
     public void UnregisterAll()
@@ -46,13 +52,14 @@ public sealed class HotkeyService : IDisposable
         NativeMethods.UnregisterHotKey(_hwnd, HotkeyDrawId);
     }
 
-    private void TryRegister(int id, string shortcut)
+    private bool TryRegister(int id, string shortcut)
     {
-        if (_hwnd == nint.Zero || string.IsNullOrWhiteSpace(shortcut)) return;
+        if (_hwnd == nint.Zero || string.IsNullOrWhiteSpace(shortcut)) return true;
         if (TryParseShortcut(shortcut, out uint mods, out uint vk))
         {
-            NativeMethods.RegisterHotKey(_hwnd, id, mods | NativeMethods.MOD_NOREPEAT, vk);
+            return NativeMethods.RegisterHotKey(_hwnd, id, mods | NativeMethods.MOD_NOREPEAT, vk);
         }
+        return false;
     }
 
     private static bool TryParseShortcut(string shortcut, out uint modifiers, out uint vk)

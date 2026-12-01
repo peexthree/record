@@ -238,13 +238,76 @@ public partial class AnnotationOverlayWindow : Window
             ScheduleAutoFadeIfEnabled(head);
         }
 
-        if (_activeShape != null && _currentTool != DrawTool.Blur)
+        if (_currentTool == DrawTool.Blur && _activeShape is Border blurBox && blurBox.Width >= 8 && blurBox.Height >= 8)
+        {
+            ApplyRealPixelateBlur(blurBox);
+        }
+        else if (_activeShape != null && _currentTool != DrawTool.Blur)
         {
             ScheduleAutoFadeIfEnabled(_activeShape);
         }
 
         _activePolyline = null;
         _activeShape = null;
+    }
+
+    private void ApplyRealPixelateBlur(Border blurBox)
+    {
+        try
+        {
+            var topLeft = blurBox.PointToScreen(new System.Windows.Point(0, 0));
+            var bottomRight = blurBox.PointToScreen(new System.Windows.Point(blurBox.Width, blurBox.Height));
+            int px = (int)Math.Round(topLeft.X);
+            int py = (int)Math.Round(topLeft.Y);
+            int pw = Math.Max(4, (int)Math.Round(bottomRight.X - topLeft.X));
+            int ph = Math.Max(4, (int)Math.Round(bottomRight.Y - topLeft.Y));
+
+            blurBox.Visibility = Visibility.Hidden;
+            Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Render);
+
+            using var bmp = new System.Drawing.Bitmap(pw, ph, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            using (var g = System.Drawing.Graphics.FromImage(bmp))
+            {
+                g.CopyFromScreen(px, py, 0, 0, new System.Drawing.Size(pw, ph));
+            }
+
+            // Downscale then upscale with NearestNeighbor for crisp privacy pixelation
+            int smallW = Math.Max(2, pw / 14);
+            int smallH = Math.Max(2, ph / 14);
+            using var small = new System.Drawing.Bitmap(smallW, smallH);
+            using (var gSmall = System.Drawing.Graphics.FromImage(small))
+            {
+                gSmall.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.Bilinear;
+                gSmall.DrawImage(bmp, 0, 0, smallW, smallH);
+            }
+
+            using var pixelated = new System.Drawing.Bitmap(pw, ph);
+            using (var gPix = System.Drawing.Graphics.FromImage(pixelated))
+            {
+                gPix.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
+                gPix.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
+                gPix.DrawImage(small, 0, 0, pw, ph);
+            }
+
+            using var ms = new System.IO.MemoryStream();
+            pixelated.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+            ms.Position = 0;
+
+            var imgSource = new System.Windows.Media.Imaging.BitmapImage();
+            imgSource.BeginInit();
+            imgSource.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            imgSource.StreamSource = ms;
+            imgSource.EndInit();
+            imgSource.Freeze();
+
+            blurBox.Background = new ImageBrush(imgSource) { Stretch = Stretch.Fill };
+            blurBox.Effect = null;
+            blurBox.Visibility = Visibility.Visible;
+        }
+        catch
+        {
+            blurBox.Visibility = Visibility.Visible;
+        }
     }
 
     private static Polygon CreateArrowHead(System.Windows.Point p1, System.Windows.Point p2)

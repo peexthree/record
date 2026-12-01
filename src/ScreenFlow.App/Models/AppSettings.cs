@@ -32,6 +32,7 @@ public sealed class AppSettings
 
     // Presentation & Viral Overlays (all off by default per spec)
     public bool EnableWebcamOverlay { get; set; } = false;
+    public string? SelectedWebcamId { get; set; }
     public bool WebcamCircleShape { get; set; } = true;
     public bool WebcamMirror { get; set; } = true;
     public bool EnableClickHighlight { get; set; } = false;
@@ -46,6 +47,8 @@ public sealed class AppSettings
     public bool CountdownEnabled { get; set; } = true;
     public bool ShowPreviewAfterStop { get; set; } = true;
     public bool MinimizeToTray { get; set; } = true;
+    public bool CopyScreenshotToClipboard { get; set; } = true;
+    public int AutoStopMinutes { get; set; } = 0; // 0 = disabled
 
     // Global Hotkeys (VirtualKey + Modifiers)
     public string HotkeyStartStop { get; set; } = "Ctrl+Shift+R";
@@ -68,9 +71,38 @@ public sealed class SettingsService
 
     public SettingsService()
     {
-        // Portable-friendly: store settings.json next to executable
-        _settingsPath = Path.Combine(AppContext.BaseDirectory, "settings.json");
+        bool isInstalled = File.Exists(Path.Combine(AppContext.BaseDirectory, "unins000.exe"));
+        string portablePath = Path.Combine(AppContext.BaseDirectory, "settings.json");
+
+        if (!isInstalled && CanWriteToDirectory(AppContext.BaseDirectory))
+        {
+            _settingsPath = portablePath;
+        }
+        else
+        {
+            string appDataDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "ScreenFlow");
+            Directory.CreateDirectory(appDataDir);
+            _settingsPath = Path.Combine(appDataDir, "settings.json");
+        }
+
         Current = Load();
+    }
+
+    private static bool CanWriteToDirectory(string dir)
+    {
+        try
+        {
+            string probe = Path.Combine(dir, $".write_test_{Guid.NewGuid():N}");
+            File.WriteAllText(probe, "");
+            File.Delete(probe);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private AppSettings Load()

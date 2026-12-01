@@ -19,6 +19,7 @@ public sealed class FfmpegRecordingSession : IDisposable
     private Process? _ffmpegProcess;
     private Stream? _videoStdin;
     private Task? _writerTask;
+    private readonly System.Text.StringBuilder _ffmpegErrors = new();
 
     private string _tempMkvPath = "";
     private string _finalOutputPath = "";
@@ -30,6 +31,7 @@ public sealed class FfmpegRecordingSession : IDisposable
 
     public string EncoderUsed => _encoderUsed;
     public TimeSpan ActiveDuration => _activeDurationSw.Elapsed;
+    public string LastFfmpegError => _ffmpegErrors.ToString();
 
     public FfmpegRecordingSession(string ffmpegPath, ICaptureEngine captureEngine)
     {
@@ -140,6 +142,18 @@ public sealed class FfmpegRecordingSession : IDisposable
             }
         };
 
+        _ffmpegProcess.ErrorDataReceived += (_, e) =>
+        {
+            if (!string.IsNullOrEmpty(e.Data))
+            {
+                lock (_ffmpegErrors)
+                {
+                    if (_ffmpegErrors.Length < 16384)
+                        _ffmpegErrors.AppendLine(e.Data);
+                }
+            }
+        };
+
         _ffmpegProcess.Start();
         _ffmpegProcess.BeginErrorReadLine();
         _videoStdin = _ffmpegProcess.StandardInput.BaseStream;
@@ -230,6 +244,10 @@ public sealed class FfmpegRecordingSession : IDisposable
         }
 
         long size = File.Exists(_finalOutputPath) ? new FileInfo(_finalOutputPath).Length : 0;
+        if (size == 0)
+        {
+            WriteDiagnosticLog($"Final output missing or empty: {_finalOutputPath}\n{_ffmpegErrors}");
+        }
 
         return new RecordingResult(
             OutputPath: _finalOutputPath,
@@ -238,6 +256,20 @@ public sealed class FfmpegRecordingSession : IDisposable
             FileSizeBytes: size,
             CaptureEngineUsed: _captureEngine.EngineName,
             EncoderUsed: _encoderUsed);
+    }
+
+    private static void WriteDiagnosticLog(string message)
+    {
+        try
+        {
+            string logDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "ScreenFlow", "logs");
+            Directory.CreateDirectory(logDir);
+            string logPath = Path.Combine(logDir, $"ffmpeg_{DateTime.Now:yyyy-MM-dd}.log");
+            File.AppendAllText(logPath, $"[{DateTime.Now:HH:mm:ss}] {message}\n---\n");
+        }
+        catch { }
     }
 
     private void OnFrameArrived(object? sender, CapturedFrameEventArgs e)
@@ -355,23 +387,153 @@ public sealed class FfmpegRecordingSession : IDisposable
         };
     }
 
-    public static async Task<bool> TrimWithoutReencodeAsync(string ffmpegPath, string inputPath, string outputPath, TimeSpan start, TimeSpan end)
+    public static async Task<bool> TrimWithoutReencodeAsync(
+        string ffmpegPath,
+        string inputPath,
+        string outputPath,
+        TimeSpan start,
+        TimeSpan end,
+        IProgress<double>? progress = null,
+        CancellationToken ct = default)
     {
         string ss = start.ToString(@"hh\:mm\:ss\.fff");
         string to = end.ToString(@"hh\:mm\:ss\.fff");
-        return await RunStaticFfmpegAsync(ffmpegPath, $"-y -hide_banner -loglevel error -ss {ss} -to {to} -i \"{inputPath}\" -map 0 -c copy -avoid_negative_ts make_zero \"{outputPath}\"");
+        var total = end - start;
+        return await RunStaticFfmpegWithProgressAsync(
+            ffmpegPath,
+            $"-y -hide_banner -loglevel error -ss {ss} -to {to} -i \"{inputPath}\" -map 0 -c copy -avoid_negative_ts make_zero \"{outputPath}\"",
+            total,
+            progress,
+            ct);
     }
 
-    public static async Task<bool> ExportVertical9x16Async(string ffmpegPath, string inputPath, string outputPath)
+    public static async Task<bool> ExportVertical9x16Async(
+        string ffmpegPath,
+        string inputPath,
+        string outputPath,
+        TimeSpan totalDuration,
+        IProgress<double>? progress = null,
+        CancellationToken ct = default)
     {
         // Blurred scaled background + centered sharp foreground in 1080x1920 (9:16)
         string vf = "split[bg][fg];[bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25:5[bgb];[fg]scale=1080:-2:force_original_aspect_ratio=decrease[fgs];[bgb][fgs]overlay=(W-w)/2:(H-h)/2";
-        return await RunStaticFfmpegAsync(ffmpegPath, $"-y -hide_banner -loglevel error -i \"{inputPath}\" -vf \"{vf}\" -c:v libx264 -preset veryfast -crf 20 -c:a copy \"{outputPath}\"");
+        return await RunStaticFfmpegWithProgressAsync(
+            ffmpegPath,
+            $"-y -hide_banner -loglevel error -i \"{inputPath}\" -vf \"{vf}\" -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -c:a copy \"{outputPath}\"",
+            totalDuration,
+            progress,
+            ct);
     }
 
-    public static async Task<bool> ExportGifAsync(string ffmpegPath, string inputPath, string outputPath)
+    public static async Task<bool> ExportGifAsync(
+        string ffmpegPath,
+        string inputPath,
+        string outputPath,
+        TimeSpan totalDuration,
+        IProgress<double>? progress = null,
+        CancellationToken ct = default)
     {
-        return await RunStaticFfmpegAsync(ffmpegPath, $"-y -hide_banner -loglevel error -t 30 -i \"{inputPath}\" -vf \"fps=15,scale=iw:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse\" \"{outputPath}\"");
+        var effective = totalDuration.TotalSeconds > 30 ? TimeSpan.FromSeconds(30) : totalDuration;
+        return await RunStaticFfmpegWithProgressAsync(
+            ffmpegPath,
+            $"-y -hide_banner -loglevel error -t 30 -i \"{inputPath}\" -vf \"fps=15,scale=iw:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse\" \"{outputPath}\"",
+            effective,
+            progress,
+            ct);
+    }
+
+    public static async Task<bool> CompressToTargetSizeAsync(
+        string ffmpegPath,
+        string inputPath,
+        string outputPath,
+        TimeSpan totalDuration,
+        int targetSizeMb,
+        IProgress<double>? progress = null,
+        CancellationToken ct = default)
+    {
+        double seconds = Math.Max(1.0, totalDuration.TotalSeconds);
+        // Reserve ~96 kbps for audio, 90% safety margin for container overhead
+        double totalKbps = (targetSizeMb * 8192.0 * 0.90) / seconds;
+        int audioKbps = totalKbps > 300 ? 96 : 64;
+        int videoKbps = Math.Clamp((int)(totalKbps - audioKbps), 150, 20000);
+
+        return await RunStaticFfmpegWithProgressAsync(
+            ffmpegPath,
+            $"-y -hide_banner -loglevel error -i \"{inputPath}\" -c:v libx264 -preset veryfast -b:v {videoKbps}k -maxrate {videoKbps}k -bufsize {videoKbps * 2}k -pix_fmt yuv420p -c:a aac -b:a {audioKbps}k -movflags +faststart \"{outputPath}\"",
+            totalDuration,
+            progress,
+            ct);
+    }
+
+    public static async Task<bool> ExtractThumbnailAsync(string ffmpegPath, string videoPath, string imagePath)
+    {
+        return await RunStaticFfmpegAsync(
+            ffmpegPath,
+            $"-y -hide_banner -loglevel error -ss 00:00:00.2 -i \"{videoPath}\" -vframes 1 -q:v 2 \"{imagePath}\"");
+    }
+
+    public static async Task<bool> RecoverMkvToMp4Async(string ffmpegPath, string mkvPath, string mp4Path)
+    {
+        return await RunStaticFfmpegAsync(
+            ffmpegPath,
+            $"-y -hide_banner -loglevel error -i \"{mkvPath}\" -map 0 -c copy -movflags +faststart \"{mp4Path}\"");
+    }
+
+    private static async Task<bool> RunStaticFfmpegWithProgressAsync(
+        string ffmpegPath,
+        string arguments,
+        TimeSpan totalDuration,
+        IProgress<double>? progress,
+        CancellationToken ct)
+    {
+        try
+        {
+            using var proc = new Process
+            {
+                StartInfo = new ProcessStartInfo
+                {
+                    FileName = ffmpegPath,
+                    Arguments = $"-progress pipe:1 -nostats {arguments}",
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                }
+            };
+            proc.Start();
+            _ = proc.StandardError.ReadToEndAsync(ct);
+
+            double totalUs = Math.Max(1.0, totalDuration.TotalMicroseconds);
+            while (!proc.StandardOutput.EndOfStream)
+            {
+                if (ct.IsCancellationRequested)
+                {
+                    try { proc.Kill(entireProcessTree: true); } catch { }
+                    return false;
+                }
+
+                var line = await proc.StandardOutput.ReadLineAsync(ct);
+                if (line == null) break;
+                if (line.StartsWith("out_time_us=", StringComparison.Ordinal) &&
+                    long.TryParse(line.AsSpan("out_time_us=".Length), out long us))
+                {
+                    progress?.Report(Math.Clamp(us / totalUs, 0.0, 0.99));
+                }
+            }
+
+            await proc.WaitForExitAsync(ct);
+            progress?.Report(1.0);
+            return proc.ExitCode == 0;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (Exception ex)
+        {
+            WriteDiagnosticLog($"Static ffmpeg error: {ex.Message}\nArgs: {arguments}");
+            return false;
+        }
     }
 
     private static async Task<bool> RunStaticFfmpegAsync(string ffmpegPath, string arguments)

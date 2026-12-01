@@ -44,11 +44,18 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
-        _uiTimer.Tick += (_, _) =>
+        _uiTimer.Tick += async (_, _) =>
         {
             if (_isRecording && _recordingSession != null)
             {
                 _floatingBar?.UpdateTimer(_recordingSession.ActiveDuration);
+
+                int autoStopMin = _settingsService.Current.AutoStopMinutes;
+                if (autoStopMin > 0 && _recordingSession.ActiveDuration.TotalMinutes >= autoStopMin)
+                {
+                    await StopRecordingAsync();
+                    _trayService.ShowBalloon("Автоостановка", $"Запись остановлена по таймеру ({autoStopMin} мин).");
+                }
             }
         };
 
@@ -91,7 +98,7 @@ public partial class MainWindow : Window
         _hotkeyService.DrawPressed += () => Dispatcher.Invoke(ToggleAnnotationMode);
 
         var s = _settingsService.Current;
-        _hotkeyService.RegisterAll(s.HotkeyStartStop, s.HotkeyPauseResume, s.HotkeyScreenshot, s.HotkeyDraw);
+        RegisterHotkeysWithFeedback(s);
 
         _trayService.ShowWindowRequested += () => Dispatcher.Invoke(RestoreFromTray);
         _trayService.StartStopRequested += () => Dispatcher.Invoke(ToggleRecording);
@@ -109,7 +116,76 @@ public partial class MainWindow : Window
         _trayService.ExitRequested += () => Dispatcher.Invoke(ExitApplication);
 
         UpdateVersionText.Text = $"Версия: {UpdateService.CurrentVersion.ToString(3)}";
+        RefreshLibrary();
+        _ = LoadWebcamsAsync();
+        _ = CheckCrashRecoveryAsync();
         _ = CheckForUpdatesSilentlyAsync();
+    }
+
+    private void RegisterHotkeysWithFeedback(AppSettings s)
+    {
+        var conflicts = _hotkeyService.RegisterAll(s.HotkeyStartStop, s.HotkeyPauseResume, s.HotkeyScreenshot, s.HotkeyDraw);
+        if (conflicts.Count > 0)
+        {
+            HotkeyConflictText.Text = "⚠ Заняты другим приложением: " + string.Join(", ", conflicts);
+            HotkeyConflictText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            HotkeyConflictText.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private async Task LoadWebcamsAsync()
+    {
+        var cams = await WebcamOverlayWindow.GetWebcamsAsync();
+        ComboWebcams.ItemsSource = cams;
+        if (cams.Count > 0)
+        {
+            string? savedId = _settingsService.Current.SelectedWebcamId;
+            int idx = !string.IsNullOrEmpty(savedId) ? cams.FindIndex(c => c.Id == savedId) : 0;
+            ComboWebcams.SelectedIndex = idx >= 0 ? idx : 0;
+        }
+    }
+
+    private async Task CheckCrashRecoveryAsync()
+    {
+        if (_ffmpegPath == null) return;
+        string dir = _settingsService.Current.OutputDirectory;
+        if (!Directory.Exists(dir)) return;
+
+        var orphaned = Directory.GetFiles(dir, ".*_temp_*.mkv");
+        if (orphaned.Length == 0) return;
+
+        var res = System.Windows.MessageBox.Show(
+            $"Найдена незавершенная запись ({orphaned.Length} файл(ов)), оставшаяся после сбоя.\nВосстановить в MP4?",
+            "Восстановление записи — ScreenFlow",
+            MessageBoxButton.YesNoCancel,
+            MessageBoxImage.Question);
+
+        if (res == MessageBoxResult.Yes)
+        {
+            foreach (var mkv in orphaned)
+            {
+                string name = Path.GetFileNameWithoutExtension(mkv).TrimStart('.');
+                int idx = name.IndexOf("_temp_", StringComparison.Ordinal);
+                if (idx > 0) name = name[..idx];
+                string mp4 = Path.Combine(dir, $"{name}_recovered.mp4");
+                if (await FfmpegRecordingSession.RecoverMkvToMp4Async(_ffmpegPath, mkv, mp4) && File.Exists(mp4))
+                {
+                    try { File.Delete(mkv); } catch { }
+                }
+            }
+            RefreshLibrary();
+            _trayService.ShowBalloon("Восстановление завершено", "Прерванные записи сохранены в MP4.");
+        }
+        else if (res == MessageBoxResult.No)
+        {
+            foreach (var mkv in orphaned)
+            {
+                try { File.Delete(mkv); } catch { }
+            }
+        }
     }
 
     private void ShowUpdateFoundUi(UpdateInfo info)
@@ -271,6 +347,8 @@ public partial class MainWindow : Window
         TxtOutputDir.Text = s.OutputDirectory;
         ChkCountdown.IsChecked = s.CountdownEnabled;
         ChkPreviewAfterStop.IsChecked = s.ShowPreviewAfterStop;
+        ChkCopyScreenshotClipboard.IsChecked = s.CopyScreenshotToClipboard;
+        SelectComboByTag(ComboAutoStop, s.AutoStopMinutes.ToString());
 
         TxtHotkeyStartStop.Text = s.HotkeyStartStop;
         TxtHotkeyPause.Text = s.HotkeyPauseResume;
@@ -343,6 +421,8 @@ public partial class MainWindow : Window
             s.SelectedMicrophoneId = mic.Id;
 
         s.EnableWebcamOverlay = ChkWebcam.IsChecked == true;
+        if (ComboWebcams.SelectedItem is WebcamDeviceInfo cam)
+            s.SelectedWebcamId = cam.Id;
         s.WebcamCircleShape = ChkWebcamCircle.IsChecked == true;
         s.WebcamMirror = ChkWebcamMirror.IsChecked == true;
         s.EnableClickHighlight = ChkClickHighlight.IsChecked == true;
@@ -354,12 +434,15 @@ public partial class MainWindow : Window
 
         s.CountdownEnabled = ChkCountdown.IsChecked == true;
         s.ShowPreviewAfterStop = ChkPreviewAfterStop.IsChecked == true;
+        s.CopyScreenshotToClipboard = ChkCopyScreenshotClipboard.IsChecked == true;
+        if (ComboAutoStop.SelectedItem is ComboBoxItem autoItem && int.TryParse(autoItem.Tag?.ToString(), out int autoMin))
+            s.AutoStopMinutes = autoMin;
 
         s.HotkeyStartStop = TxtHotkeyStartStop.Text.Trim();
         s.HotkeyPauseResume = TxtHotkeyPause.Text.Trim();
         s.HotkeyScreenshot = TxtHotkeyScreenshot.Text.Trim();
         s.HotkeyDraw = TxtHotkeyDraw.Text.Trim();
-        _hotkeyService.RegisterAll(s.HotkeyStartStop, s.HotkeyPauseResume, s.HotkeyScreenshot, s.HotkeyDraw);
+        RegisterHotkeysWithFeedback(s);
 
         _settingsService.Save();
     }
@@ -383,7 +466,11 @@ public partial class MainWindow : Window
         if (!IsLoaded) return;
         TabCapture.Visibility = TabBtnCapture.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         TabAudio.Visibility = TabBtnAudio.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        TabLibrary.Visibility = TabBtnLibrary.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         TabSettings.Visibility = TabBtnSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+
+        if (TabBtnLibrary.IsChecked == true)
+            RefreshLibrary();
     }
 
     private void OnAdvancedToggle(object sender, RoutedEventArgs e)
@@ -547,7 +634,7 @@ public partial class MainWindow : Window
 
             if (s.EnableWebcamOverlay)
             {
-                _webcamOverlay = new WebcamOverlayWindow(s.WebcamCircleShape, s.WebcamMirror);
+                _webcamOverlay = new WebcamOverlayWindow(s.WebcamCircleShape, s.WebcamMirror, s.SelectedWebcamId);
                 _webcamOverlay.Show();
             }
 
@@ -599,6 +686,7 @@ public partial class MainWindow : Window
         _isRecording = false;
         _isPaused = false;
         _trayService.UpdateRecordingState(false, false);
+        RefreshLibrary();
 
         if (_settingsService.Current.ShowPreviewAfterStop && File.Exists(result.OutputPath))
         {
@@ -691,7 +779,22 @@ public partial class MainWindow : Window
                 string fileName = $"Скриншот_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.png";
                 string outPath = Path.Combine(s.OutputDirectory, fileName);
                 FfmpegRecordingSession.SavePngScreenshot(data, w, h, outPath);
-                _trayService.ShowBalloon("Скриншот сохранен", fileName);
+
+                if (s.CopyScreenshotToClipboard && File.Exists(outPath))
+                {
+                    var bmp = new System.Windows.Media.Imaging.BitmapImage();
+                    bmp.BeginInit();
+                    bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                    bmp.UriSource = new Uri(outPath);
+                    bmp.EndInit();
+                    bmp.Freeze();
+                    System.Windows.Clipboard.SetImage(bmp);
+                }
+
+                RefreshLibrary();
+                _trayService.ShowBalloon("Скриншот сохранен", s.CopyScreenshotToClipboard
+                    ? $"{fileName} (скопирован в буфер)"
+                    : fileName);
             }
         }
         catch (Exception ex)
@@ -766,6 +869,97 @@ public partial class MainWindow : Window
         Show();
         WindowState = WindowState.Normal;
         Activate();
+    }
+
+    private sealed record LibraryItem(string Icon, string FileName, string Subtitle, string FullPath);
+
+    private void RefreshLibrary()
+    {
+        string dir = _settingsService.Current.OutputDirectory;
+        if (!Directory.Exists(dir))
+        {
+            LibraryItemsControl.ItemsSource = null;
+            LibraryEmptyText.Visibility = Visibility.Visible;
+            return;
+        }
+
+        var exts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".mp4", ".mkv", ".webm", ".gif", ".png", ".jpg" };
+        var files = new DirectoryInfo(dir)
+            .GetFiles()
+            .Where(f => exts.Contains(f.Extension) && !f.Name.StartsWith('.'))
+            .OrderByDescending(f => f.LastWriteTime)
+            .Take(25)
+            .Select(f =>
+            {
+                bool isImage = f.Extension.Equals(".png", StringComparison.OrdinalIgnoreCase) ||
+                               f.Extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase);
+                string icon = isImage ? "🖼" : "🎬";
+                double mb = f.Length / (1024.0 * 1024.0);
+                string sizeStr = mb >= 1.0 ? $"{mb:F1} МБ" : $"{Math.Max(1, f.Length / 1024)} КБ";
+                return new LibraryItem(icon, f.Name, $"{f.LastWriteTime:dd.MM.yyyy HH:mm}  •  {sizeStr}", f.FullName);
+            })
+            .ToList();
+
+        LibraryItemsControl.ItemsSource = files;
+        LibraryEmptyText.Visibility = files.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnRefreshLibraryClick(object sender, RoutedEventArgs e) => RefreshLibrary();
+
+    private void OnOpenOutputFolderClick(object sender, RoutedEventArgs e)
+    {
+        string dir = _settingsService.Current.OutputDirectory;
+        Directory.CreateDirectory(dir);
+        System.Diagnostics.Process.Start("explorer.exe", dir);
+    }
+
+    private void OnLibraryOpenClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button btn || btn.Tag is not string path || !File.Exists(path)) return;
+
+        if (path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase))
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+            return;
+        }
+
+        var info = new FileInfo(path);
+        var res = new RecordingResult(path, path, TimeSpan.FromSeconds(10), info.Length, "Файл", "—");
+        var preview = new PostRecordingWindow(res);
+        preview.Show();
+    }
+
+    private void OnLibraryCopyClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button btn || btn.Tag is not string path || !File.Exists(path)) return;
+
+        if (path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase))
+        {
+            var bmp = new System.Windows.Media.Imaging.BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            bmp.UriSource = new Uri(path);
+            bmp.EndInit();
+            bmp.Freeze();
+            System.Windows.Clipboard.SetImage(bmp);
+        }
+        else
+        {
+            var files = new System.Collections.Specialized.StringCollection { path };
+            System.Windows.Clipboard.SetFileDropList(files);
+        }
+        _trayService.ShowBalloon("Скопировано", Path.GetFileName(path));
+    }
+
+    private void OnLibraryDeleteClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button btn || btn.Tag is not string path || !File.Exists(path)) return;
+        try
+        {
+            File.Delete(path);
+            RefreshLibrary();
+        }
+        catch { }
     }
 
     private void ExitApplication()

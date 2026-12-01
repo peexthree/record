@@ -104,6 +104,13 @@ public sealed record AudioDeviceInfo(
     public override string ToString() => DisplayLabel;
 }
 
+public sealed record WebcamDeviceInfo(
+    string Id,
+    string Name)
+{
+    public override string ToString() => Name;
+}
+
 public sealed record RecordingResult(
     string OutputPath,
     string RawMkvPath,

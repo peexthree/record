@@ -66,10 +66,11 @@
 
         <!-- 2. Navigation Tabs -->
         <Border Grid.Row="2" Background="#131B2E" BorderBrush="#26334D" BorderThickness="1" CornerRadius="10" Padding="3" Margin="0,0,0,12">
-            <UniformGrid Columns="3">
-                <RadioButton x:Name="TabBtnCapture" Content="🎬  Запись" Style="{StaticResource NavTabRadio}" GroupName="NavTabs" IsChecked="True" Checked="OnNavTabChanged"/>
-                <RadioButton x:Name="TabBtnAudio" Content="🎙  Аудио и Эффекты" Style="{StaticResource NavTabRadio}" GroupName="NavTabs" Checked="OnNavTabChanged"/>
-                <RadioButton x:Name="TabBtnSettings" Content="⚙  Настройки" Style="{StaticResource NavTabRadio}" GroupName="NavTabs" Checked="OnNavTabChanged"/>
+            <UniformGrid Columns="4">
+                <RadioButton x:Name="TabBtnCapture" Content="🎬 Запись" Style="{StaticResource NavTabRadio}" GroupName="NavTabs" IsChecked="True" Checked="OnNavTabChanged"/>
+                <RadioButton x:Name="TabBtnAudio" Content="🎙 Аудио" Style="{StaticResource NavTabRadio}" GroupName="NavTabs" Checked="OnNavTabChanged"/>
+                <RadioButton x:Name="TabBtnLibrary" Content="📁 Записи" Style="{StaticResource NavTabRadio}" GroupName="NavTabs" Checked="OnNavTabChanged"/>
+                <RadioButton x:Name="TabBtnSettings" Content="⚙ Настройки" Style="{StaticResource NavTabRadio}" GroupName="NavTabs" Checked="OnNavTabChanged"/>
             </UniformGrid>
         </Border>
 
@@ -316,15 +317,64 @@
                                 <CheckBox x:Name="ChkAutoFadeDraw" Style="{StaticResource ModernToggleSwitch}" Content="Авто-исчезновение 3с" FontSize="12"/>
                             </UniformGrid>
 
-                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,2,0,8">
                                 <CheckBox x:Name="ChkWebcamCircle" Content="Круглая камера" Foreground="#94A3B8" IsChecked="True" Margin="0,0,16,0" FontSize="12"/>
                                 <CheckBox x:Name="ChkWebcamMirror" Content="Зеркально" Foreground="#94A3B8" IsChecked="True" FontSize="12"/>
                             </StackPanel>
+
+                            <ComboBox x:Name="ComboWebcams" Height="30" DisplayMemberPath="Name" ToolTip="Выбор вебкамеры"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
 
-                <!-- TAB 3: НАСТРОЙКИ -->
+                <!-- TAB 3: ЗАПИСИ (БИБЛИОТЕКА) -->
+                <StackPanel x:Name="TabLibrary" Visibility="Collapsed">
+                    <Border Background="#131B2E" CornerRadius="14" Padding="14" BorderBrush="#26334D" BorderThickness="1">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,10">
+                                <TextBlock Text="ПОСЛЕДНИЕ ЗАПИСИ И СКРИНШОТЫ" FontSize="11" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button Content="📁 Папка" Padding="10,4" FontSize="11.5" Margin="0,0,6,0" Click="OnOpenOutputFolderClick"/>
+                                    <Button Content="↻ Обновить" Padding="10,4" FontSize="11.5" Click="OnRefreshLibraryClick"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock x:Name="LibraryEmptyText" Text="Пока нет сохраненных записей в выбранной папке."
+                                       Foreground="#64748B" FontSize="12.5" HorizontalAlignment="Center" Margin="0,24" Visibility="Collapsed"/>
+
+                            <ItemsControl x:Name="LibraryItemsControl">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#0B101B" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,6">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding Icon}" FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                    <TextBlock Text="{Binding FileName}" Foreground="#F8FAFC" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Subtitle}" Foreground="#64748B" FontSize="11"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button Content="▶" ToolTip="Открыть / Редактировать" Padding="8,4" FontSize="11.5" Margin="0,0,4,0"
+                                                            Tag="{Binding FullPath}" Click="OnLibraryOpenClick"/>
+                                                    <Button Content="📋" ToolTip="Копировать в буфер" Padding="8,4" FontSize="11.5" Margin="0,0,4,0"
+                                                            Tag="{Binding FullPath}" Click="OnLibraryCopyClick"/>
+                                                    <Button Content="🗑" ToolTip="Удалить" Padding="8,4" FontSize="11.5" Background="#7F1D1D" BorderBrush="#991B1B"
+                                                            Tag="{Binding FullPath}" Click="OnLibraryDeleteClick"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- TAB 4: НАСТРОЙКИ -->
                 <StackPanel x:Name="TabSettings" Visibility="Collapsed">
                     <Border Background="#131B2E" CornerRadius="14" Padding="16" Margin="0,0,0,12" BorderBrush="#26334D" BorderThickness="1">
                         <StackPanel>
@@ -340,9 +390,20 @@
                                 <Button Grid.Column="1" Content="Выбрать папку" Height="34" Padding="14,0" Click="OnBrowseOutputClick"/>
                             </Grid>
 
-                            <UniformGrid Columns="2">
-                                <CheckBox x:Name="ChkCountdown" Style="{StaticResource ModernToggleSwitch}" Content="Таймер 3-2-1" IsChecked="True"/>
-                                <CheckBox x:Name="ChkPreviewAfterStop" Style="{StaticResource ModernToggleSwitch}" Content="Предпросмотр после стопа" IsChecked="True"/>
+                            <UniformGrid Columns="2" Margin="0,0,0,10">
+                                <CheckBox x:Name="ChkCountdown" Style="{StaticResource ModernToggleSwitch}" Content="Таймер 3-2-1" IsChecked="True" Margin="0,0,0,8"/>
+                                <CheckBox x:Name="ChkPreviewAfterStop" Style="{StaticResource ModernToggleSwitch}" Content="Предпросмотр после стопа" IsChecked="True" Margin="0,0,0,8"/>
+                                <CheckBox x:Name="ChkCopyScreenshotClipboard" Style="{StaticResource ModernToggleSwitch}" Content="Скриншот сразу в буфер" IsChecked="True"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Автостоп:" Foreground="#94A3B8" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <ComboBox x:Name="ComboAutoStop" Width="105" Height="28">
+                                        <ComboBoxItem Content="Выкл" Tag="0" IsSelected="True"/>
+                                        <ComboBoxItem Content="5 мин" Tag="5"/>
+                                        <ComboBoxItem Content="15 мин" Tag="15"/>
+                                        <ComboBoxItem Content="30 мин" Tag="30"/>
+                                        <ComboBoxItem Content="60 мин" Tag="60"/>
+                                    </ComboBox>
+                                </StackPanel>
                             </UniformGrid>
                         </StackPanel>
                     </Border>
@@ -386,6 +447,9 @@
                                              Background="#0B101B" Foreground="#F8FAFC" BorderBrush="#334155" Padding="10,0"/>
                                 </StackPanel>
                             </Grid>
+
+                            <TextBlock x:Name="HotkeyConflictText" Text="" Foreground="#FBBF24" FontSize="11.5"
+                                       TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
                         </StackPanel>
                     </Border>
 
