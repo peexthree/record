@@ -9,12 +9,14 @@ public sealed class TrayService : IDisposable
     private readonly NotifyIcon _notifyIcon;
     private readonly ToolStripMenuItem _startStopItem;
     private readonly ToolStripMenuItem _pauseResumeItem;
+    private readonly ToolStripMenuItem _updateItem;
     private nint _hIcon;
 
     public event Action? ShowWindowRequested;
     public event Action? StartStopRequested;
     public event Action? PauseResumeRequested;
     public event Action? ScreenshotRequested;
+    public event Action? CheckUpdatesRequested;
     public event Action? ExitRequested;
 
     public TrayService()
@@ -24,6 +26,7 @@ public sealed class TrayService : IDisposable
         {
             Enabled = false
         };
+        _updateItem = new ToolStripMenuItem("Проверить обновления", null, (_, _) => CheckUpdatesRequested?.Invoke());
 
         var menu = new ContextMenuStrip();
         menu.Items.Add(new ToolStripMenuItem("Открыть ScreenFlow", null, (_, _) => ShowWindowRequested?.Invoke()));
@@ -32,6 +35,7 @@ public sealed class TrayService : IDisposable
         menu.Items.Add(_pauseResumeItem);
         menu.Items.Add(new ToolStripMenuItem("Скриншот", null, (_, _) => ScreenshotRequested?.Invoke()));
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(_updateItem);
         menu.Items.Add(new ToolStripMenuItem("Выход", null, (_, _) => ExitRequested?.Invoke()));
 
         _notifyIcon = new NotifyIcon
@@ -53,6 +57,11 @@ public sealed class TrayService : IDisposable
         _notifyIcon.Text = isRecording
             ? (isPaused ? "ScreenFlow — Пауза" : "ScreenFlow — Идет запись...")
             : "ScreenFlow — Запись экрана";
+    }
+
+    public void SetUpdateAvailable(string tagName)
+    {
+        _updateItem.Text = $"⬇ Обновить до {tagName}";
     }
 
     public void ShowBalloon(string title, string message)

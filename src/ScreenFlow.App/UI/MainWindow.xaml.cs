@@ -97,10 +97,33 @@ public partial class MainWindow : Window
         _trayService.StartStopRequested += () => Dispatcher.Invoke(ToggleRecording);
         _trayService.PauseResumeRequested += () => Dispatcher.Invoke(TogglePause);
         _trayService.ScreenshotRequested += () => Dispatcher.Invoke(TakeScreenshot);
+        _trayService.CheckUpdatesRequested += () => Dispatcher.Invoke(() =>
+        {
+            RestoreFromTray();
+            TabBtnSettings.IsChecked = true;
+            if (_pendingUpdate != null)
+                OnInstallUpdateClick(this, new RoutedEventArgs());
+            else
+                OnCheckUpdatesClick(this, new RoutedEventArgs());
+        });
         _trayService.ExitRequested += () => Dispatcher.Invoke(ExitApplication);
 
         UpdateVersionText.Text = $"Версия: {UpdateService.CurrentVersion.ToString(3)}";
         _ = CheckForUpdatesSilentlyAsync();
+    }
+
+    private void ShowUpdateFoundUi(UpdateInfo info)
+    {
+        _pendingUpdate = info;
+        string notes = string.IsNullOrWhiteSpace(info.ReleaseNotes) ? "Нажмите «Обновить» для установки." : info.ReleaseNotes;
+        UpdateBannerTitle.Text = $"Доступно обновление {info.TagName}";
+        UpdateBannerNotes.Text = notes;
+        UpdateBanner.Visibility = Visibility.Visible;
+
+        UpdateStatusText.Text = $"Доступна версия {info.TagName}!\n{notes}".Trim();
+        UpdateStatusText.Foreground = System.Windows.Media.Brushes.LightSkyBlue;
+        BtnInstallUpdate.Visibility = Visibility.Visible;
+        _trayService.SetUpdateAvailable(info.TagName);
     }
 
     private async Task CheckForUpdatesSilentlyAsync()
@@ -110,11 +133,8 @@ public partial class MainWindow : Window
             var info = await UpdateService.CheckForUpdatesAsync();
             if (info != null)
             {
-                _pendingUpdate = info;
-                UpdateStatusText.Text = $"Доступна новая версия {info.TagName}!";
-                UpdateStatusText.Foreground = System.Windows.Media.Brushes.LightSkyBlue;
-                BtnInstallUpdate.Visibility = Visibility.Visible;
-                _trayService.ShowBalloon("Доступно обновление", $"ScreenFlow {info.TagName} готов к установке (вкладка Настройки).");
+                ShowUpdateFoundUi(info);
+                _trayService.ShowBalloon("Доступно обновление", $"ScreenFlow {info.TagName} готов к установке.");
             }
         }
         catch
@@ -132,21 +152,23 @@ public partial class MainWindow : Window
             var info = await UpdateService.CheckForUpdatesAsync();
             if (info != null)
             {
-                _pendingUpdate = info;
-                UpdateStatusText.Text = $"Доступна версия {info.TagName}!\n{info.ReleaseNotes}".Trim();
-                UpdateStatusText.Foreground = System.Windows.Media.Brushes.LightSkyBlue;
-                BtnInstallUpdate.Visibility = Visibility.Visible;
+                ShowUpdateFoundUi(info);
             }
             else
             {
+                UpdateBanner.Visibility = Visibility.Collapsed;
                 UpdateStatusText.Text = "У вас установлена самая свежая версия.";
                 UpdateStatusText.Foreground = System.Windows.Media.Brushes.LightGreen;
                 BtnInstallUpdate.Visibility = Visibility.Collapsed;
             }
         }
+        catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            UpdateStatusText.Text = "На GitHub пока нет опубликованных релизов.";
+        }
         catch
         {
-            UpdateStatusText.Text = "Не удалось проверить обновления (нет сети или релиз еще не опубликован).";
+            UpdateStatusText.Text = "Не удалось проверить обновления (проверьте интернет).";
         }
         BtnCheckUpdates.IsEnabled = true;
     }

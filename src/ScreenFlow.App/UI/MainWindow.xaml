@@ -15,6 +15,7 @@
     <Grid Margin="20,16,20,18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- Header -->
+            <RowDefinition Height="Auto"/> <!-- Update Banner -->
             <RowDefinition Height="Auto"/> <!-- Nav Tabs -->
             <RowDefinition Height="*"/>    <!-- Tab Content -->
             <RowDefinition Height="Auto"/> <!-- Pinned Action Bar -->
@@ -29,7 +30,7 @@
                         <TextBlock Text="ScreenFlow" FontSize="20" FontWeight="Bold" Foreground="#F8FAFC"/>
                         <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1"
                                 CornerRadius="5" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="v1.3.0" FontSize="10.5" FontWeight="SemiBold" Foreground="#60A5FA"/>
+                            <TextBlock Text="v1.3.1" FontSize="10.5" FontWeight="SemiBold" Foreground="#60A5FA"/>
                         </Border>
                     </StackPanel>
                     <TextBlock Text="Универсальная студия записи экрана" FontSize="11.5" Foreground="#64748B"/>
@@ -45,8 +46,26 @@
             </Border>
         </Grid>
 
-        <!-- 1. Navigation Tabs -->
-        <Border Grid.Row="1" Background="#131B2E" BorderBrush="#26334D" BorderThickness="1" CornerRadius="10" Padding="3" Margin="0,0,0,12">
+        <!-- 1. Update Available Banner (visible on all tabs when update found) -->
+        <Border x:Name="UpdateBanner" Grid.Row="1" Visibility="Collapsed"
+                Background="#172554" BorderBrush="#3B82F6" BorderThickness="1" CornerRadius="10"
+                Padding="12,9" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock x:Name="UpdateBannerTitle" Text="Доступно обновление" FontSize="12.5" FontWeight="Bold" Foreground="#FFFFFF"/>
+                    <TextBlock x:Name="UpdateBannerNotes" Text="" FontSize="11" Foreground="#BFDBFE" TextTrimming="CharacterEllipsis" MaxHeight="34" TextWrapping="Wrap"/>
+                </StackPanel>
+                <Button Grid.Column="1" Content="⬇ Обновить" Background="#22C55E" Foreground="#052E16" FontWeight="Bold"
+                        BorderThickness="0" Padding="12,6" FontSize="12" VerticalAlignment="Center" Click="OnInstallUpdateClick"/>
+            </Grid>
+        </Border>
+
+        <!-- 2. Navigation Tabs -->
+        <Border Grid.Row="2" Background="#131B2E" BorderBrush="#26334D" BorderThickness="1" CornerRadius="10" Padding="3" Margin="0,0,0,12">
             <UniformGrid Columns="3">
                 <RadioButton x:Name="TabBtnCapture" Content="🎬  Запись" Style="{StaticResource NavTabRadio}" GroupName="NavTabs" IsChecked="True" Checked="OnNavTabChanged"/>
                 <RadioButton x:Name="TabBtnAudio" Content="🎙  Аудио и Эффекты" Style="{StaticResource NavTabRadio}" GroupName="NavTabs" Checked="OnNavTabChanged"/>
@@ -54,8 +73,8 @@
             </UniformGrid>
         </Border>
 
-        <!-- 2. Tab Content (Scrollable if resized small) -->
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,0,0,12">
+        <!-- 3. Tab Content (Scrollable if resized small) -->
+        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Margin="0,0,0,12">
             <Grid>
 
                 <!-- TAB 1: ЗАПИСЬ -->
@@ -374,8 +393,8 @@
             </Grid>
         </ScrollViewer>
 
-        <!-- 3. Pinned Bottom Action Bar (Always visible!) -->
-        <Grid Grid.Row="3">
+        <!-- 4. Pinned Bottom Action Bar (Always visible!) -->
+        <Grid Grid.Row="4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="12"/>
