@@ -9,6 +9,9 @@ namespace ScreenFlow.App.Services.Audio;
 public sealed class AudioMixerService : IDisposable
 {
     public event Action<float, float>? LevelsUpdated; // (systemLevel, micLevel)
+    public event Action? MutedMicSpeechDetected;
+
+    private DateTime _lastMutedSpeechAlert = DateTime.MinValue;
 
     private WasapiLoopbackCapture? _loopbackCapture;
     private WasapiCapture? _micCapture;
@@ -223,7 +226,16 @@ public sealed class AudioMixerService : IDisposable
 
         if (_micCapture != null)
         {
-            float peak = _isMicMuted ? 0f : ComputePeak(e.Buffer, e.BytesRecorded, _micCapture.WaveFormat) * _micVolume;
+            float rawPeak = ComputePeak(e.Buffer, e.BytesRecorded, _micCapture.WaveFormat);
+            if (_isRecording && !_isPaused && _enableMic && _isMicMuted && rawPeak > 0.12f)
+            {
+                if ((DateTime.UtcNow - _lastMutedSpeechAlert).TotalSeconds >= 10)
+                {
+                    _lastMutedSpeechAlert = DateTime.UtcNow;
+                    MutedMicSpeechDetected?.Invoke();
+                }
+            }
+            float peak = _isMicMuted ? 0f : rawPeak * _micVolume;
             _currentMicLevel = peak;
             LevelsUpdated?.Invoke(Math.Clamp(_currentSystemLevel, 0f, 1f), Math.Clamp(_currentMicLevel, 0f, 1f));
         }

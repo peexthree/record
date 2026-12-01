@@ -96,11 +96,14 @@
                 </Grid>
 
                 <WrapPanel Grid.Row="1">
-                    <Button x:Name="BtnTrim" Content="✂ Обрезать" FontSize="12" Padding="10,5" Margin="0,0,8,4" Click="OnTrimClick"/>
-                    <Button x:Name="BtnExport9x16" Content="📱 Shorts 9:16" FontSize="12" Padding="10,5" Margin="0,0,8,4" Click="OnExport9x16Click"/>
-                    <Button x:Name="BtnExportGif" Content="🎞 GIF" FontSize="12" Padding="10,5" Margin="0,0,8,4" Click="OnExportGifClick"/>
-                    <Button x:Name="BtnCompress10" Content="📦 Сжать &lt; 10 МБ" FontSize="12" Padding="10,5" Margin="0,0,8,4" Click="OnCompress10Click"/>
-                    <Button x:Name="BtnCompress25" Content="📦 Сжать &lt; 25 МБ" FontSize="12" Padding="10,5" Margin="0,0,0,4" Click="OnCompress25Click"/>
+                    <Button x:Name="BtnTrim" Content="✂ Обрезать края" FontSize="12" Padding="10,5" Margin="0,0,6,4" Click="OnTrimClick"/>
+                    <Button x:Name="BtnCutMiddle" Content="✂ Вырезать середину" FontSize="12" Padding="10,5" Margin="0,0,6,4" Click="OnCutMiddleClick"/>
+                    <Button x:Name="BtnAutoZoom" Content="🔍 Авто-зум (по кликам)" FontSize="12" Padding="10,5" Margin="0,0,6,4" Click="OnAutoZoomClick"/>
+                    <Button x:Name="BtnExport9x16" Content="📱 Shorts 9:16" FontSize="12" Padding="10,5" Margin="0,0,6,4" Click="OnExport9x16Click"/>
+                    <Button x:Name="BtnExportGif" Content="🎞 GIF" FontSize="12" Padding="10,5" Margin="0,0,6,4" Click="OnExportGifClick"/>
+                    <Button x:Name="BtnExtractMp3" Content="🎵 Аудио MP3" FontSize="12" Padding="10,5" Margin="0,0,6,4" Click="OnExtractMp3Click"/>
+                    <Button x:Name="BtnCompress10" Content="📦 &lt; 10 МБ" FontSize="12" Padding="10,5" Margin="0,0,6,4" Click="OnCompress10Click"/>
+                    <Button x:Name="BtnCompress25" Content="📦 &lt; 25 МБ" FontSize="12" Padding="10,5" Margin="0,0,0,4" Click="OnCompress25Click"/>
                 </WrapPanel>
 
                 <Grid x:Name="ExportProgressPanel" Grid.Row="2" Visibility="Collapsed" Margin="0,8,0,0">

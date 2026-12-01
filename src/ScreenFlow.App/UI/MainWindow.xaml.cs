@@ -33,6 +33,8 @@ public partial class MainWindow : Window
     private AnnotationOverlayWindow? _annotationOverlay;
     private bool _isDrawingActive;
     private UpdateInfo? _pendingUpdate;
+    private readonly List<ClickZoomEvent> _recordedClicks = new();
+    private CaptureRegion _activeCaptureBounds = new(0, 0, 1920, 1080);
 
     private bool _isRecording;
     private bool _isPaused;
@@ -87,6 +89,11 @@ public partial class MainWindow : Window
                 VuSystem.Value = sysLvl;
                 VuMic.Value = micLvl;
             });
+        };
+        _audioMixer.MutedMicSpeechDetected += () =>
+        {
+            Dispatcher.BeginInvoke(() =>
+                _trayService.ShowBalloon("Микрофон выключен!", "Похоже, вы говорите, но микрофон на паузе (Mute)."));
         };
         RestartAudioMonitoring();
 
@@ -625,6 +632,17 @@ public partial class MainWindow : Window
             _isPaused = false;
             _isMicMuted = false;
             _isDrawingActive = false;
+            _recordedClicks.Clear();
+
+            if (s.CaptureMode == CaptureMode.Region)
+                _activeCaptureBounds = s.LastRegion;
+            else if (ComboMonitors.SelectedItem is MonitorInfo mon)
+                _activeCaptureBounds = new CaptureRegion(mon.X, mon.Y, mon.Width, mon.Height);
+            else
+            {
+                var vb = DpiHelper.GetVirtualScreenBounds();
+                _activeCaptureBounds = new CaptureRegion(vb.X, vb.Y, vb.Width, vb.Height);
+            }
 
             if (s.CaptureMode == CaptureMode.Region)
             {
@@ -642,10 +660,13 @@ public partial class MainWindow : Window
             {
                 _keystrokeOverlay = new KeystrokeAndClickOverlay();
                 _keystrokeOverlay.Show();
-                _inputMonitor.KeyComboPressed += OnKeyComboPressed;
-                _inputMonitor.MouseClicked += OnMouseClicked;
-                _inputMonitor.Start(s.EnableKeystrokeHud, s.EnableClickHighlight);
             }
+
+            // Always monitor mouse clicks during recording for post-recording Auto-Zoom
+            _inputMonitor.KeyComboPressed += OnKeyComboPressed;
+            _inputMonitor.MouseClicked += OnMouseClicked;
+            _inputMonitor.SetPaused(false);
+            _inputMonitor.Start(s.EnableKeystrokeHud, true);
 
             _annotationOverlay = new AnnotationOverlayWindow(s.AutoFadeAnnotations);
             _annotationOverlay.DrawingModeExited += () => _isDrawingActive = false;
@@ -681,6 +702,8 @@ public partial class MainWindow : Window
 
         _audioMixer.StopPipeStreaming();
         var result = await _recordingSession.StopAndFinalizeAsync();
+        if (_recordedClicks.Count > 0)
+            result = result with { ClickEvents = _recordedClicks.ToList() };
 
         CleanupRecordingObjects();
         _isRecording = false;
@@ -757,7 +780,20 @@ public partial class MainWindow : Window
     }
 
     private void OnKeyComboPressed(string combo) => Dispatcher.BeginInvoke(() => _keystrokeOverlay?.ShowKeyCombo(combo));
-    private void OnMouseClicked(int x, int y, bool isRight) => Dispatcher.BeginInvoke(() => _keystrokeOverlay?.ShowClickRipple(x, y, isRight));
+    private void OnMouseClicked(int x, int y, bool isRight)
+    {
+        if (_isRecording && !_isPaused && _recordingSession != null && _activeCaptureBounds.Width > 0 && _activeCaptureBounds.Height > 0)
+        {
+            double nx = (x - _activeCaptureBounds.X) / (double)_activeCaptureBounds.Width;
+            double ny = (y - _activeCaptureBounds.Y) / (double)_activeCaptureBounds.Height;
+            if (nx >= 0 && nx <= 1 && ny >= 0 && ny <= 1)
+            {
+                _recordedClicks.Add(new ClickZoomEvent(_recordingSession.ActiveDuration.TotalSeconds, nx, ny));
+            }
+        }
+        if (_settingsService.Current.EnableClickHighlight)
+            Dispatcher.BeginInvoke(() => _keystrokeOverlay?.ShowClickRipple(x, y, isRight));
+    }
 
     private void TakeScreenshot()
     {
@@ -796,6 +832,12 @@ public partial class MainWindow : Window
                 _trayService.ShowBalloon("Скриншот сохранен", s.CopyScreenshotToClipboard
                     ? $"{fileName} (скопирован в буфер)"
                     : fileName);
+
+                if (s.ShowPreviewAfterStop && File.Exists(outPath))
+                {
+                    var editor = new ScreenshotEditorWindow(outPath);
+                    editor.Show();
+                }
             }
         }
         catch (Exception ex)
@@ -920,7 +962,8 @@ public partial class MainWindow : Window
 
         if (path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase))
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+            var editor = new ScreenshotEditorWindow(path);
+            editor.Show();
             return;
         }
 

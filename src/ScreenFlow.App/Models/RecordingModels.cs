@@ -111,10 +111,13 @@ public sealed record WebcamDeviceInfo(
     public override string ToString() => Name;
 }
 
+public sealed record ClickZoomEvent(double TimeSeconds, double NormX, double NormY);
+
 public sealed record RecordingResult(
     string OutputPath,
     string RawMkvPath,
     TimeSpan Duration,
     long FileSizeBytes,
     string CaptureEngineUsed,
-    string EncoderUsed);
+    string EncoderUsed,
+    List<ClickZoomEvent>? ClickEvents = null);

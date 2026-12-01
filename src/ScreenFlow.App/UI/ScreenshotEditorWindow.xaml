@@ -1,0 +1,57 @@
+<Window x:Class="ScreenFlow.App.UI.ScreenshotEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Редактор скриншота — ScreenFlow"
+        Width="860" Height="620"
+        MinWidth="680" MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        Background="#090D16"
+        ResizeMode="CanResize">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Toolbar -->
+        <Border Grid.Row="0" Background="#131B2E" BorderBrush="#26334D" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="0,0,0,12">
+            <WrapPanel VerticalAlignment="Center">
+                <RadioButton x:Name="ToolArrow" Content="↗ Стрелка" GroupName="SsTool" IsChecked="True" Style="{StaticResource NavTabRadio}" Padding="10,5" Margin="0,0,6,0" Click="OnToolSelect" Tag="Arrow"/>
+                <RadioButton x:Name="ToolRect" Content="▢ Рамка" GroupName="SsTool" Style="{StaticResource NavTabRadio}" Padding="10,5" Margin="0,0,6,0" Click="OnToolSelect" Tag="Rect"/>
+                <RadioButton x:Name="ToolPencil" Content="✏ Карандаш" GroupName="SsTool" Style="{StaticResource NavTabRadio}" Padding="10,5" Margin="0,0,6,0" Click="OnToolSelect" Tag="Pencil"/>
+                <RadioButton x:Name="ToolBlur" Content="🌫 Блюр" GroupName="SsTool" Style="{StaticResource NavTabRadio}" Padding="10,5" Margin="0,0,6,0" Click="OnToolSelect" Tag="Blur"/>
+                <RadioButton x:Name="ToolText" Content="T Текст" GroupName="SsTool" Style="{StaticResource NavTabRadio}" Padding="10,5" Margin="0,0,12,0" Click="OnToolSelect" Tag="Text"/>
+                <Button Content="↩ Отменить" FontSize="12" Padding="10,5" Margin="0,0,6,0" Click="OnUndoClick"/>
+                <Button Content="🧹 Очистить" FontSize="12" Padding="10,5" Click="OnClearClick"/>
+            </WrapPanel>
+        </Border>
+
+        <!-- Canvas Area -->
+        <Border Grid.Row="1" Background="#05080F" BorderBrush="#26334D" BorderThickness="1.5" CornerRadius="10" ClipToBounds="True" Margin="0,0,0,12">
+            <Viewbox Stretch="Uniform">
+                <Grid x:Name="RenderSurface">
+                    <Image x:Name="BaseImage" Stretch="None"/>
+                    <Canvas x:Name="AnnotCanvas" Background="Transparent" Cursor="Cross"
+                            MouseLeftButtonDown="OnCanvasMouseDown"
+                            MouseMove="OnCanvasMouseMove"
+                            MouseLeftButtonUp="OnCanvasMouseUp"/>
+                </Grid>
+            </Viewbox>
+        </Border>
+
+        <!-- Actions -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Button x:Name="BtnCopy" Grid.Column="0" Content="📋 Копировать в буфер" Background="{StaticResource BlueButtonGradient}"
+                    BorderThickness="0" FontWeight="SemiBold" Padding="14,7" Margin="0,0,8,0" Click="OnCopyClick"/>
+            <Button x:Name="BtnSave" Grid.Column="1" Content="💾 Сохранить" Padding="14,7" Click="OnSaveClick"/>
+            <Button Grid.Column="3" Content="📁 Открыть папку" Padding="12,7" Click="OnOpenFolderClick"/>
+        </Grid>
+    </Grid>
+</Window>

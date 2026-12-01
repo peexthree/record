@@ -249,15 +249,16 @@ public sealed class WgcCaptureEngine : ICaptureEngine
                 byte[] buffer = new byte[bytes];
                 int dstStride = FrameWidth * 4;
 
-                if (mapped.RowPitch == dstStride)
+                if (copyW == FrameWidth && copyH == FrameHeight && mapped.RowPitch == dstStride)
                 {
                     Marshal.Copy(mapped.DataPointer, buffer, 0, bytes);
                 }
                 else
                 {
-                    for (int row = 0; row < FrameHeight; row++)
+                    int rowBytes = copyW * 4;
+                    for (int row = 0; row < copyH; row++)
                     {
-                        Marshal.Copy(mapped.DataPointer + row * (int)mapped.RowPitch, buffer, row * dstStride, dstStride);
+                        Marshal.Copy(mapped.DataPointer + row * (int)mapped.RowPitch, buffer, row * dstStride, rowBytes);
                     }
                 }
 

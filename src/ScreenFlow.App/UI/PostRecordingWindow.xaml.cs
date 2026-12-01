@@ -165,8 +165,11 @@ public partial class PostRecordingWindow : Window
     {
         BtnPlayPause.IsEnabled = enabled;
         BtnTrim.IsEnabled = enabled;
+        BtnCutMiddle.IsEnabled = enabled;
+        BtnAutoZoom.IsEnabled = enabled && (_result.ClickEvents?.Count > 0);
         BtnExport9x16.IsEnabled = enabled;
         BtnExportGif.IsEnabled = enabled;
+        BtnExtractMp3.IsEnabled = enabled;
         BtnCompress10.IsEnabled = enabled;
         BtnCompress25.IsEnabled = enabled;
         SliderSeek.IsEnabled = enabled;
@@ -328,6 +331,89 @@ public partial class PostRecordingWindow : Window
 
     private async void OnCompress25Click(object sender, RoutedEventArgs e)
         => await CompressAsync(BtnCompress25, 25);
+
+    private async void OnCutMiddleClick(object sender, RoutedEventArgs e)
+    {
+        var start = TimeSpan.FromSeconds(SliderTrimStart.Value);
+        var end = TimeSpan.FromSeconds(SliderTrimEnd.Value);
+        if (start.TotalSeconds < 0.5 || (_result.Duration - end).TotalSeconds < 0.5)
+        {
+            System.Windows.MessageBox.Show(
+                "Чтобы вырезать середину, сдвиньте ползунки «Начало» и «Конец» внутрь ролика (отступив от краев хотя бы на 0.5 сек).",
+                "Вырезать середину — ScreenFlow", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        PreviewPlayer.Stop();
+        PreviewPlayer.Source = null;
+        _seekTimer.Stop();
+
+        string dir = Path.GetDirectoryName(_result.OutputPath)!;
+        string name = Path.GetFileNameWithoutExtension(_result.OutputPath);
+        string ext = Path.GetExtension(_result.OutputPath);
+        string outPath = GetUniquePath(dir, name, "_cut", ext);
+
+        await RunExportAsync(
+            BtnCutMiddle,
+            "⏳ Вырезание...",
+            "✅ Середина вырезана!",
+            (prog, ct) => FfmpegRecordingSession.CutMiddleAsync(_ffmpegPath!, _result.OutputPath, outPath, start, end, _result.Duration, prog, ct),
+            () =>
+            {
+                if (File.Exists(outPath))
+                {
+                    _result = _result with { OutputPath = outPath, Duration = _result.Duration - (end - start) };
+                    RefreshMetadata();
+                }
+            });
+
+        LoadMediaPreview();
+    }
+
+    private async void OnAutoZoomClick(object sender, RoutedEventArgs e)
+    {
+        if (_result.ClickEvents == null || _result.ClickEvents.Count == 0) return;
+
+        int vw = PreviewPlayer.NaturalVideoWidth > 0 ? PreviewPlayer.NaturalVideoWidth : 1920;
+        int vh = PreviewPlayer.NaturalVideoHeight > 0 ? PreviewPlayer.NaturalVideoHeight : 1080;
+
+        PreviewPlayer.Stop();
+        PreviewPlayer.Source = null;
+        _seekTimer.Stop();
+
+        string dir = Path.GetDirectoryName(_result.OutputPath)!;
+        string name = Path.GetFileNameWithoutExtension(_result.OutputPath);
+        string outPath = GetUniquePath(dir, name, "_zoom", ".mp4");
+
+        await RunExportAsync(
+            BtnAutoZoom,
+            "⏳ Рендер Auto-Zoom...",
+            "✅ Auto-Zoom готов!",
+            (prog, ct) => FfmpegRecordingSession.ApplyAutoZoomAsync(_ffmpegPath!, _result.OutputPath, outPath, vw, vh, _result.Duration, _result.ClickEvents, prog, ct),
+            () =>
+            {
+                if (File.Exists(outPath))
+                {
+                    _result = _result with { OutputPath = outPath };
+                    RefreshMetadata();
+                }
+            });
+
+        LoadMediaPreview();
+    }
+
+    private async void OnExtractMp3Click(object sender, RoutedEventArgs e)
+    {
+        string dir = Path.GetDirectoryName(_result.OutputPath)!;
+        string name = Path.GetFileNameWithoutExtension(_result.OutputPath);
+        string outPath = GetUniquePath(dir, name, "", ".mp3");
+
+        await RunExportAsync(
+            BtnExtractMp3,
+            "⏳ Извлечение MP3...",
+            "✅ MP3 сохранен",
+            (prog, ct) => FfmpegRecordingSession.ExtractAudioMp3Async(_ffmpegPath!, _result.OutputPath, outPath, _result.Duration, prog, ct));
+    }
 
     private async Task CompressAsync(System.Windows.Controls.Button btn, int maxMb)
     {

@@ -469,6 +469,127 @@ public sealed class FfmpegRecordingSession : IDisposable
             "-y", "-hide_banner", "-loglevel", "error", "-i", mkvPath, "-map", "0", "-c", "copy", "-movflags", "+faststart", mp4Path);
     }
 
+    public static async Task<bool> ExtractAudioMp3Async(
+        string ffmpegPath,
+        string inputPath,
+        string outputPath,
+        TimeSpan totalDuration,
+        IProgress<double>? progress = null,
+        CancellationToken ct = default)
+    {
+        return await RunStaticFfmpegWithProgressArgsAsync(
+            ffmpegPath,
+            new[] { "-y", "-hide_banner", "-loglevel", "error", "-i", inputPath, "-vn", "-c:a", "libmp3lame", "-q:a", "2", outputPath },
+            totalDuration,
+            progress,
+            ct);
+    }
+
+    public static async Task<bool> CutMiddleAsync(
+        string ffmpegPath,
+        string inputPath,
+        string outputPath,
+        TimeSpan cutStart,
+        TimeSpan cutEnd,
+        TimeSpan totalDuration,
+        IProgress<double>? progress = null,
+        CancellationToken ct = default)
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"sf_cut_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            string ext = Path.GetExtension(inputPath);
+            string seg1 = Path.Combine(tempDir, $"seg1{ext}");
+            string seg2 = Path.Combine(tempDir, $"seg2{ext}");
+            string listFile = Path.Combine(tempDir, "list.txt");
+
+            progress?.Report(0.15);
+            bool ok1 = await RunStaticFfmpegArgsAsync(ffmpegPath, "-y", "-hide_banner", "-loglevel", "error",
+                "-ss", "00:00:00.000", "-to", cutStart.ToString(@"hh\:mm\:ss\.fff"), "-i", inputPath, "-c", "copy", "-avoid_negative_ts", "make_zero", seg1);
+            if (!ok1 || ct.IsCancellationRequested) return false;
+
+            progress?.Report(0.5);
+            bool ok2 = await RunStaticFfmpegArgsAsync(ffmpegPath, "-y", "-hide_banner", "-loglevel", "error",
+                "-ss", cutEnd.ToString(@"hh\:mm\:ss\.fff"), "-i", inputPath, "-c", "copy", "-avoid_negative_ts", "make_zero", seg2);
+            if (!ok2 || ct.IsCancellationRequested) return false;
+
+            await File.WriteAllTextAsync(listFile, $"file '{seg1.Replace("'", "'\\''")}'\nfile '{seg2.Replace("'", "'\\''")}'\n", ct);
+
+            progress?.Report(0.75);
+            bool okMerge = await RunStaticFfmpegArgsAsync(ffmpegPath, "-y", "-hide_banner", "-loglevel", "error",
+                "-f", "concat", "-safe", "0", "-i", listFile, "-c", "copy", "-movflags", "+faststart", outputPath);
+            progress?.Report(1.0);
+            return okMerge;
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch { }
+        }
+    }
+
+    public static async Task<bool> ApplyAutoZoomAsync(
+        string ffmpegPath,
+        string inputPath,
+        string outputPath,
+        int videoWidth,
+        int videoHeight,
+        TimeSpan totalDuration,
+        IReadOnlyList<ClickZoomEvent> clicks,
+        IProgress<double>? progress = null,
+        CancellationToken ct = default)
+    {
+        if (clicks.Count == 0)
+            return false;
+
+        // Merge clicks within 2.2s so zoom stays smooth and cinematic
+        var merged = new List<ClickZoomEvent>();
+        foreach (var c in clicks.OrderBy(x => x.TimeSeconds))
+        {
+            if (merged.Count == 0 || c.TimeSeconds - merged[^1].TimeSeconds >= 2.2)
+                merged.Add(c);
+        }
+
+        // Build smooth per-click zoom pulse (0.35s ease-in, 1.1s hold at 1.55x, 0.45s ease-out)
+        var zoomTerms = new List<string>();
+        var cxTerms = new List<string>();
+        var cyTerms = new List<string>();
+
+        foreach (var c in merged.Take(25))
+        {
+            string t0 = c.TimeSeconds.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
+            string t1 = (c.TimeSeconds + 0.35).ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
+            string t2 = (c.TimeSeconds + 1.45).ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
+            string t3 = (c.TimeSeconds + 1.90).ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
+
+            // Triangle/trapezoid envelope 0..1
+            string env = $"if(between(t,{t0},{t1}),(t-{t0})/0.35,if(between(t,{t1},{t2}),1,if(between(t,{t2},{t3}),({t3}-t)/0.45,0)))";
+            zoomTerms.Add(env);
+
+            string nx = Math.Clamp(c.NormX, 0.15, 0.85).ToString("F3", System.Globalization.CultureInfo.InvariantCulture);
+            string ny = Math.Clamp(c.NormY, 0.15, 0.85).ToString("F3", System.Globalization.CultureInfo.InvariantCulture);
+            cxTerms.Add($"if(between(t,{t0},{t3}),{nx},0)");
+            cyTerms.Add($"if(between(t,{t0},{t3}),{ny},0)");
+        }
+
+        string zEnv = $"min(1,{string.Join("+", zoomTerms)})";
+        string zExpr = $"1+0.55*({zEnv})";
+        string cxExpr = $"max(0.15,min(0.85,if(gt({zEnv},0.01),{string.Join("+", cxTerms)},0.5)))";
+        string cyExpr = $"max(0.15,min(0.85,if(gt({zEnv},0.01),{string.Join("+", cyTerms)},0.5)))";
+
+        int outW = Math.Max(16, videoWidth & ~1);
+        int outH = Math.Max(16, videoHeight & ~1);
+
+        string vf = $"crop=w='trunc(iw/({zExpr})/2)*2':h='trunc(ih/({zExpr})/2)*2':x='max(0,min(iw-ow,iw*({cxExpr})-ow/2))':y='max(0,min(ih-oh,ih*({cyExpr})-oh/2))',scale={outW}:{outH}:flags=lanczos";
+
+        return await RunStaticFfmpegWithProgressArgsAsync(
+            ffmpegPath,
+            new[] { "-y", "-hide_banner", "-loglevel", "error", "-i", inputPath, "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", outputPath },
+            totalDuration,
+            progress,
+            ct);
+    }
+
     private static async Task<bool> RunStaticFfmpegWithProgressArgsAsync(
         string ffmpegPath,
         string[] arguments,
