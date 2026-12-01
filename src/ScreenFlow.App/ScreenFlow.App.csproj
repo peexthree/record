@@ -13,7 +13,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>ScreenFlow</AssemblyName>
     <RootNamespace>ScreenFlow.App</RootNamespace>
-    <Version>1.4.1</Version>
+    <Version>1.5.0</Version>
     <Authors>ScreenFlow</Authors>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
