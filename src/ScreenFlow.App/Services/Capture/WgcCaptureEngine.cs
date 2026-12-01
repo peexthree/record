@@ -59,7 +59,7 @@ public sealed class WgcCaptureEngine : ICaptureEngine
             throw new PlatformNotSupportedException("Windows.Graphics.Capture is not supported on this OS.");
         }
 
-        _targetFps = Math.Clamp(targetFps, 1, 120);
+        _targetFps = Math.Clamp(targetFps, 1, 240);
 
         D3D11.D3D11CreateDevice(
             null,

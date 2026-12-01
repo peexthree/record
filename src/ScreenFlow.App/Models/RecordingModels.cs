@@ -44,7 +44,31 @@ public enum ContainerFormat
 public enum RateControlMode
 {
     Crf,
-    Cbr
+    Cbr,
+    Vbr
+}
+
+public enum ResolutionOption
+{
+    Native,
+    Uhd4K,
+    Qhd1440,
+    Fhd1080,
+    Hd720,
+    Sd480
+}
+
+public enum EncoderSpeedPreset
+{
+    Fast,
+    Balanced,
+    Quality
+}
+
+public enum ChromaFormatOption
+{
+    Yuv420,
+    Yuv444
 }
 
 public sealed record CaptureRegion(int X, int Y, int Width, int Height)

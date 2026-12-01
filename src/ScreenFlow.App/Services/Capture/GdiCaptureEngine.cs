@@ -30,7 +30,7 @@ public sealed class GdiCaptureEngine : ICaptureEngine
     {
         _mode = mode;
         _window = window;
-        _targetFps = Math.Clamp(targetFps, 1, 120);
+        _targetFps = Math.Clamp(targetFps, 1, 240);
 
         if (mode == CaptureMode.Region && region != null)
         {

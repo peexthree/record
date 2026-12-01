@@ -332,9 +332,13 @@ public partial class MainWindow : Window
 
         // Restore Pro settings
         SelectComboByContent(ComboFps, s.ManualFps.ToString());
+        SelectComboByTag(ComboResolution, s.ManualResolution.ToString());
         SelectComboByTag(ComboEncoder, s.EncoderOption.ToString());
+        SelectComboByTag(ComboEncoderSpeed, s.EncoderSpeed.ToString());
+        SelectComboByTag(ComboChroma, s.ChromaFormat.ToString());
         SelectComboByTag(ComboContainer, s.ContainerFormat.ToString());
         SelectComboByTag(ComboRateControl, s.RateControlMode.ToString());
+        SelectComboByTag(ComboAudioBitrate, s.AudioBitrateKbps.ToString());
         TxtQualityValue.Text = s.RateControlMode == RateControlMode.Crf ? s.CrfValue.ToString() : s.BitrateKbps.ToString();
 
         ChkSystemAudio.IsChecked = s.CaptureSystemAudio;
@@ -403,14 +407,26 @@ public partial class MainWindow : Window
         if (ComboFps.SelectedItem is ComboBoxItem fpsItem && int.TryParse(fpsItem.Content?.ToString(), out int fps))
             s.ManualFps = fps;
 
+        if (ComboResolution.SelectedItem is ComboBoxItem resItem && Enum.TryParse<ResolutionOption>(resItem.Tag?.ToString(), out var res))
+            s.ManualResolution = res;
+
         if (ComboEncoder.SelectedItem is ComboBoxItem encItem && Enum.TryParse<VideoEncoderOption>(encItem.Tag?.ToString(), out var enc))
             s.EncoderOption = enc;
+
+        if (ComboEncoderSpeed.SelectedItem is ComboBoxItem spdItem && Enum.TryParse<EncoderSpeedPreset>(spdItem.Tag?.ToString(), out var spd))
+            s.EncoderSpeed = spd;
+
+        if (ComboChroma.SelectedItem is ComboBoxItem chrItem && Enum.TryParse<ChromaFormatOption>(chrItem.Tag?.ToString(), out var chr))
+            s.ChromaFormat = chr;
 
         if (ComboContainer.SelectedItem is ComboBoxItem contItem && Enum.TryParse<ContainerFormat>(contItem.Tag?.ToString(), out var cont))
             s.ContainerFormat = cont;
 
         if (ComboRateControl.SelectedItem is ComboBoxItem rcItem && Enum.TryParse<RateControlMode>(rcItem.Tag?.ToString(), out var rc))
             s.RateControlMode = rc;
+
+        if (ComboAudioBitrate.SelectedItem is ComboBoxItem audItem && int.TryParse(audItem.Tag?.ToString(), out int audKbps))
+            s.AudioBitrateKbps = audKbps;
 
         if (int.TryParse(TxtQualityValue.Text, out int qVal))
         {
@@ -492,8 +508,8 @@ public partial class MainWindow : Window
     {
         if (!IsLoaded) return;
         bool isCrf = (ComboRateControl.SelectedItem as ComboBoxItem)?.Tag?.ToString() == "Crf";
-        QualityValueLabel.Text = isCrf ? "CRF (14-35, ниже = лучше)" : "Битрейт (kbps)";
-        TxtQualityValue.Text = isCrf ? "22" : "6000";
+        QualityValueLabel.Text = isCrf ? "CRF (10-40, ниже = лучше)" : "Битрейт (500-100000 kbps)";
+        TxtQualityValue.Text = isCrf ? "22" : "12000";
     }
 
     private void OnSelectRegionClick(object sender, RoutedEventArgs e)

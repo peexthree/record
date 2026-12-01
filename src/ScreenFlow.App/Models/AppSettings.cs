@@ -14,12 +14,16 @@ public sealed class AppSettings
     public QualityPreset QualityPreset { get; set; } = QualityPreset.Standard;
 
     // Advanced video settings
-    public int ManualFps { get; set; } = 30;
+    public int ManualFps { get; set; } = 60;
+    public ResolutionOption ManualResolution { get; set; } = ResolutionOption.Native;
     public VideoEncoderOption EncoderOption { get; set; } = VideoEncoderOption.Auto;
+    public EncoderSpeedPreset EncoderSpeed { get; set; } = EncoderSpeedPreset.Balanced;
     public ContainerFormat ContainerFormat { get; set; } = ContainerFormat.Mp4;
     public RateControlMode RateControlMode { get; set; } = RateControlMode.Crf;
+    public ChromaFormatOption ChromaFormat { get; set; } = ChromaFormatOption.Yuv420;
     public int CrfValue { get; set; } = 22;
-    public int BitrateKbps { get; set; } = 6000;
+    public int BitrateKbps { get; set; } = 8000;
+    public int AudioBitrateKbps { get; set; } = 192;
 
     // Audio settings
     public bool CaptureSystemAudio { get; set; } = true;

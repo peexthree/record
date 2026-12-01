@@ -30,7 +30,7 @@
                         <TextBlock Text="ScreenFlow" FontSize="20" FontWeight="Bold" Foreground="#F8FAFC"/>
                         <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1"
                                 CornerRadius="5" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="v1.6.2" FontSize="10.5" FontWeight="SemiBold" Foreground="#60A5FA"/>
+                            <TextBlock Text="v1.7.0" FontSize="10.5" FontWeight="SemiBold" Foreground="#60A5FA"/>
                         </Border>
                     </StackPanel>
                     <TextBlock Text="Универсальная студия записи экрана" FontSize="11.5" Foreground="#64748B"/>
@@ -197,33 +197,42 @@
                             </UniformGrid>
 
                             <StackPanel x:Name="PanelAdvanced" Visibility="Collapsed" Margin="0,4,0,0">
+                                <!-- Row 1: FPS, Resolution, Container -->
                                 <Grid Margin="0,0,0,8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="8"/>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="8"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
 
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="FPS" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <TextBlock Text="FPS / Герцовка" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
                                         <ComboBox x:Name="ComboFps" Height="30">
                                             <ComboBoxItem Content="15"/>
                                             <ComboBoxItem Content="24"/>
-                                            <ComboBoxItem Content="30" IsSelected="True"/>
-                                            <ComboBoxItem Content="60"/>
+                                            <ComboBoxItem Content="30"/>
+                                            <ComboBoxItem Content="48"/>
+                                            <ComboBoxItem Content="50"/>
+                                            <ComboBoxItem Content="60" IsSelected="True"/>
+                                            <ComboBoxItem Content="90"/>
+                                            <ComboBoxItem Content="120"/>
+                                            <ComboBoxItem Content="144"/>
+                                            <ComboBoxItem Content="165"/>
+                                            <ComboBoxItem Content="240"/>
                                         </ComboBox>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Кодек" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
-                                        <ComboBox x:Name="ComboEncoder" Height="30">
-                                            <ComboBoxItem Content="Auto (GPU → x264)" Tag="Auto" IsSelected="True"/>
-                                            <ComboBoxItem Content="NVENC (NVIDIA)" Tag="Nvenc"/>
-                                            <ComboBoxItem Content="AMF (AMD)" Tag="Amf"/>
-                                            <ComboBoxItem Content="QuickSync (Intel)" Tag="QuickSync"/>
-                                            <ComboBoxItem Content="x264 (CPU)" Tag="X264"/>
+                                        <TextBlock Text="Разрешение" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="ComboResolution" Height="30">
+                                            <ComboBoxItem Content="Исходное (Native)" Tag="Native" IsSelected="True"/>
+                                            <ComboBoxItem Content="2160p (4K)" Tag="Uhd4K"/>
+                                            <ComboBoxItem Content="1440p (2K QHD)" Tag="Qhd1440"/>
+                                            <ComboBoxItem Content="1080p (Full HD)" Tag="Fhd1080"/>
+                                            <ComboBoxItem Content="720p (HD)" Tag="Hd720"/>
+                                            <ComboBoxItem Content="480p (SD)" Tag="Sd480"/>
                                         </ComboBox>
                                     </StackPanel>
 
@@ -238,23 +247,75 @@
                                     </StackPanel>
                                 </Grid>
 
+                                <!-- Row 2: Codec, Speed Preset, Chroma -->
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Кодек" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="ComboEncoder" Height="30">
+                                            <ComboBoxItem Content="Auto (GPU → x264)" Tag="Auto" IsSelected="True"/>
+                                            <ComboBoxItem Content="NVENC (NVIDIA)" Tag="Nvenc"/>
+                                            <ComboBoxItem Content="AMF (AMD)" Tag="Amf"/>
+                                            <ComboBoxItem Content="QuickSync (Intel)" Tag="QuickSync"/>
+                                            <ComboBoxItem Content="x264 (CPU)" Tag="X264"/>
+                                        </ComboBox>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Пресет энкодера" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="ComboEncoderSpeed" Height="30">
+                                            <ComboBoxItem Content="Быстрый (игры)" Tag="Fast"/>
+                                            <ComboBoxItem Content="Баланс" Tag="Balanced" IsSelected="True"/>
+                                            <ComboBoxItem Content="Макс. качество" Tag="Quality"/>
+                                        </ComboBox>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="Цвет (Chroma)" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="ComboChroma" Height="30">
+                                            <ComboBoxItem Content="YUV 4:2:0 (стандарт)" Tag="Yuv420" IsSelected="True"/>
+                                            <ComboBoxItem Content="YUV 4:4:4 (четкий текст)" Tag="Yuv444"/>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Row 3: Rate Control, Quality/Bitrate, Audio Bitrate -->
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Контроль качества" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <TextBlock Text="Контроль битрейта" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
                                         <ComboBox x:Name="ComboRateControl" Height="30" SelectionChanged="OnRateControlChanged">
                                             <ComboBoxItem Content="CRF (качество)" Tag="Crf" IsSelected="True"/>
-                                            <ComboBoxItem Content="CBR (битрейт)" Tag="Cbr"/>
+                                            <ComboBoxItem Content="CBR (постоянный)" Tag="Cbr"/>
+                                            <ComboBoxItem Content="VBR (переменный)" Tag="Vbr"/>
                                         </ComboBox>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock x:Name="QualityValueLabel" Text="CRF (14-35, ниже = лучше)" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <TextBlock x:Name="QualityValueLabel" Text="CRF (10-40, ниже = лучше)" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
                                         <TextBox x:Name="TxtQualityValue" Text="22" Height="30" VerticalContentAlignment="Center"
-                                                 Background="#0B101B" Foreground="#F8FAFC" BorderBrush="#334155" Padding="8,0"/>
+                                                 Background="#090D18" Foreground="#F8FAFC" BorderBrush="#334155" Padding="8,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="Аудио (AAC)" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="ComboAudioBitrate" Height="30">
+                                            <ComboBoxItem Content="128 kbps" Tag="128"/>
+                                            <ComboBoxItem Content="192 kbps" Tag="192" IsSelected="True"/>
+                                            <ComboBoxItem Content="256 kbps" Tag="256"/>
+                                            <ComboBoxItem Content="320 kbps (Студия)" Tag="320"/>
+                                        </ComboBox>
                                     </StackPanel>
                                 </Grid>
                             </StackPanel>

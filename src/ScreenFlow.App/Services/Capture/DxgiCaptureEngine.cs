@@ -46,7 +46,7 @@ public sealed class DxgiCaptureEngine : ICaptureEngine
             throw new NotSupportedException("DXGI Desktop Duplication does not support isolated occluded window capture.");
         }
 
-        _targetFps = Math.Clamp(targetFps, 1, 120);
+        _targetFps = Math.Clamp(targetFps, 1, 240);
 
         using var factory = DXGI.CreateDXGIFactory1<IDXGIFactory1>();
         IDXGIAdapter1? targetAdapter = null;
