@@ -16,8 +16,8 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,14">
-            <TextBlock Text="История изменений ScreenFlow" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC"/>
-            <TextBlock Text="Список всех обновлений и улучшений приложения" FontSize="12" Foreground="#94A3B8" Margin="0,2,0,0"/>
+            <TextBlock x:Name="HeaderTitle" Text="История изменений ScreenFlow" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC"/>
+            <TextBlock x:Name="HeaderSubtitle" Text="Список всех обновлений и улучшений приложения" FontSize="12" Foreground="#94A3B8" Margin="0,2,0,0"/>
         </StackPanel>
 
         <Border Grid.Row="1" Background="#131B2E" BorderBrush="#26334D" BorderThickness="1" CornerRadius="12" Padding="14">
@@ -26,6 +26,11 @@
             </ScrollViewer>
         </Border>
 
-        <Button Grid.Row="2" Content="Закрыть" HorizontalAlignment="Right" Margin="0,14,0,0" Padding="18,7" Click="OnCloseClick"/>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button x:Name="BtnInstallUpdate" Content="⬇ Скачать и установить" Background="#22C55E" Foreground="#052E16"
+                    FontWeight="Bold" BorderThickness="0" Padding="16,7" Margin="0,0,8,0"
+                    Visibility="Collapsed" Click="OnInstallClick"/>
+            <Button Content="Закрыть" Padding="18,7" Click="OnCloseClick"/>
+        </StackPanel>
     </Grid>
 </Window>

@@ -105,7 +105,31 @@ public static class UpdateService
 
         string setupUrl = $"https://github.com/peexthree/record/releases/download/{tagName}/ScreenFlow_Setup_{tagName}.exe";
         string portableUrl = $"https://github.com/peexthree/record/releases/download/{tagName}/ScreenFlow_Portable_{tagName}.zip";
-        return new UpdateInfo(latest, tagName, $"Доступна новая версия ScreenFlow {tagName}.", setupUrl, portableUrl);
+        string notes = await TryFetchChangelogSectionAsync(tagName, cleanVer)
+            ?? $"Доступна новая версия ScreenFlow {tagName}.";
+        return new UpdateInfo(latest, tagName, notes, setupUrl, portableUrl);
+    }
+
+    private static async Task<string?> TryFetchChangelogSectionAsync(string tagName, string cleanVer)
+    {
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("ScreenFlow-Updater/1.6");
+            string rawUrl = $"https://raw.githubusercontent.com/peexthree/record/{tagName}/CHANGELOG.md";
+            string md = await http.GetStringAsync(rawUrl);
+            string marker = $"## [{cleanVer}]";
+            int start = md.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+            if (start < 0) return null;
+
+            int nextSection = md.IndexOf("\n## [", start + marker.Length, StringComparison.Ordinal);
+            string section = nextSection > start ? md[start..nextSection] : md[start..];
+            return section.Trim().TrimEnd('-').Trim();
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static bool IsTrustedGitHubUrl(string url)

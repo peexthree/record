@@ -20,7 +20,7 @@
                 BorderBrush="#3B82F6"
                 BorderThickness="2"
                 Background="#01000000"
-                Cursor="SizeAll">
+                IsHitTestVisible="False">
             <Grid>
                 <!-- Size badge -->
                 <Border Background="#CC0F172A" CornerRadius="4" Padding="8,4"
@@ -28,6 +28,29 @@
                     <TextBlock x:Name="SizeBadgeText" Text="1280 × 720 px"
                                Foreground="#F8FAFC" FontSize="12" FontWeight="SemiBold"/>
                 </Border>
+
+                <!-- Resize handles (corners & edges) -->
+                <Grid x:Name="ResizeHandles">
+                    <!-- Corners -->
+                    <Border Width="9" Height="9" Background="#FFFFFF" BorderBrush="#3B82F6" BorderThickness="1.5" CornerRadius="2"
+                            HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-5.5,-5.5,0,0"/>
+                    <Border Width="9" Height="9" Background="#FFFFFF" BorderBrush="#3B82F6" BorderThickness="1.5" CornerRadius="2"
+                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-5.5,-5.5,0"/>
+                    <Border Width="9" Height="9" Background="#FFFFFF" BorderBrush="#3B82F6" BorderThickness="1.5" CornerRadius="2"
+                            HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-5.5,0,0,-5.5"/>
+                    <Border Width="9" Height="9" Background="#FFFFFF" BorderBrush="#3B82F6" BorderThickness="1.5" CornerRadius="2"
+                            HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-5.5,-5.5"/>
+
+                    <!-- Edge midpoints -->
+                    <Border Width="14" Height="6" Background="#FFFFFF" BorderBrush="#3B82F6" BorderThickness="1.5" CornerRadius="2"
+                            HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-4,0,0"/>
+                    <Border Width="14" Height="6" Background="#FFFFFF" BorderBrush="#3B82F6" BorderThickness="1.5" CornerRadius="2"
+                            HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,-4"/>
+                    <Border Width="6" Height="14" Background="#FFFFFF" BorderBrush="#3B82F6" BorderThickness="1.5" CornerRadius="2"
+                            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="-4,0,0,0"/>
+                    <Border Width="6" Height="14" Background="#FFFFFF" BorderBrush="#3B82F6" BorderThickness="1.5" CornerRadius="2"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-4,0"/>
+                </Grid>
             </Grid>
         </Border>
 

@@ -59,8 +59,11 @@
                     <TextBlock x:Name="UpdateBannerTitle" Text="Доступно обновление" FontSize="12.5" FontWeight="Bold" Foreground="#FFFFFF"/>
                     <TextBlock x:Name="UpdateBannerNotes" Text="" FontSize="11" Foreground="#BFDBFE" TextTrimming="CharacterEllipsis" MaxHeight="34" TextWrapping="Wrap"/>
                 </StackPanel>
-                <Button Grid.Column="1" Content="⬇ Обновить" Background="#22C55E" Foreground="#052E16" FontWeight="Bold"
-                        BorderThickness="0" Padding="12,6" FontSize="12" VerticalAlignment="Center" Click="OnInstallUpdateClick"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="📋 Что нового?" Padding="10,6" FontSize="12" Margin="0,0,8,0" Click="OnViewUpdateNotesClick"/>
+                    <Button Content="⬇ Обновить" Background="#22C55E" Foreground="#052E16" FontWeight="Bold"
+                            BorderThickness="0" Padding="12,6" FontSize="12" Click="OnInstallUpdateClick"/>
+                </StackPanel>
             </Grid>
         </Border>
 
@@ -576,6 +579,8 @@
                             <StackPanel Orientation="Horizontal">
                                 <Button x:Name="BtnCheckUpdates" Content="↻ Проверить обновления" Padding="12,6" FontSize="12" Click="OnCheckUpdatesClick"/>
                                 <Button Content="📜 История изменений" Padding="12,6" FontSize="12" Margin="8,0,0,0" Click="OnOpenChangelogClick"/>
+                                <Button x:Name="BtnViewUpdateNotes" Content="📋 Что нового?" Padding="12,6" FontSize="12" Margin="8,0,0,0"
+                                        Visibility="Collapsed" Click="OnViewUpdateNotesClick"/>
                                 <Button x:Name="BtnInstallUpdate" Content="⬇ Установить обновление" Background="{StaticResource BlueButtonGradient}"
                                         BorderThickness="0" Padding="12,6" FontSize="12" Margin="8,0,0,0" Visibility="Collapsed" Click="OnInstallUpdateClick"/>
                             </StackPanel>

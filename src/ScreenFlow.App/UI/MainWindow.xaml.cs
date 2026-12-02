@@ -215,13 +215,14 @@ public partial class MainWindow : Window
     private void ShowUpdateFoundUi(UpdateInfo info)
     {
         _pendingUpdate = info;
-        string notes = string.IsNullOrWhiteSpace(info.ReleaseNotes) ? "Нажмите «Обновить» для установки." : info.ReleaseNotes;
+        string notes = string.IsNullOrWhiteSpace(info.ReleaseNotes) ? "Нажмите «Что нового?», чтобы посмотреть детали, или «Обновить»." : info.ReleaseNotes;
         UpdateBannerTitle.Text = $"Доступно обновление {info.TagName}";
         UpdateBannerNotes.Text = notes;
         UpdateBanner.Visibility = Visibility.Visible;
 
-        UpdateStatusText.Text = $"Доступна версия {info.TagName}!\n{notes}".Trim();
+        UpdateStatusText.Text = $"Доступна версия {info.TagName}! Нажмите «Что нового?», чтобы прочитать список изменений без скачивания.";
         UpdateStatusText.Foreground = System.Windows.Media.Brushes.LightSkyBlue;
+        BtnViewUpdateNotes.Visibility = Visibility.Visible;
         BtnInstallUpdate.Visibility = Visibility.Visible;
         _trayService.SetUpdateAvailable(info.TagName);
     }
@@ -256,9 +257,11 @@ public partial class MainWindow : Window
             }
             else
             {
+                _pendingUpdate = null;
                 UpdateBanner.Visibility = Visibility.Collapsed;
                 UpdateStatusText.Text = "У вас установлена самая свежая версия.";
                 UpdateStatusText.Foreground = System.Windows.Media.Brushes.LightGreen;
+                BtnViewUpdateNotes.Visibility = Visibility.Collapsed;
                 BtnInstallUpdate.Visibility = Visibility.Collapsed;
             }
         }
@@ -302,10 +305,25 @@ public partial class MainWindow : Window
         BtnCheckUpdates.IsEnabled = true;
     }
 
+    private void OnViewUpdateNotesClick(object sender, RoutedEventArgs e)
+    {
+        if (_pendingUpdate == null) return;
+        var win = new ChangelogWindow(_pendingUpdate, showUpdateOnly: true) { Owner = this };
+        win.ShowDialog();
+        if (win.InstallRequested)
+        {
+            OnInstallUpdateClick(sender, e);
+        }
+    }
+
     private void OnOpenChangelogClick(object sender, RoutedEventArgs e)
     {
-        var win = new ChangelogWindow { Owner = this };
+        var win = new ChangelogWindow(_pendingUpdate) { Owner = this };
         win.ShowDialog();
+        if (win.InstallRequested)
+        {
+            OnInstallUpdateClick(sender, e);
+        }
     }
 
     private void LoadDevices()

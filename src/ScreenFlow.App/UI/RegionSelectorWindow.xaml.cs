@@ -15,10 +15,29 @@ public partial class RegionSelectorWindow : Window
     private readonly bool _moveOnlyMode;
     private double _dpiScale = 1.0;
 
+    private enum ResizeHandle
+    {
+        None,
+        TopLeft,
+        Top,
+        TopRight,
+        Right,
+        BottomRight,
+        Bottom,
+        BottomLeft,
+        Left
+    }
+
+    private const double MinSelectionDip = 16.0;
+    private const double EdgeHitMarginDip = 8.0;
+    private const double CornerHitMarginDip = 12.0;
+
     private AspectRatioPreset _preset = AspectRatioPreset.Free;
     private Rect _selectionDip;
     private bool _isDrawing;
     private bool _isDraggingBox;
+    private ResizeHandle _activeHandle = ResizeHandle.None;
+    private Rect _resizeStartRect;
     private System.Windows.Point _startPoint;
     private System.Windows.Point _dragOffset;
 
@@ -43,6 +62,7 @@ public partial class RegionSelectorWindow : Window
             Btn9x16.Visibility = Visibility.Collapsed;
             Btn1x1.Visibility = Visibility.Collapsed;
             Btn4x3.Visibility = Visibility.Collapsed;
+            ResizeHandles.Visibility = Visibility.Collapsed;
         }
 
         // Convert physical pixel initialRegion to DIP after Loaded
@@ -116,6 +136,20 @@ public partial class RegionSelectorWindow : Window
         if (ToolbarPanel.IsMouseOver) return;
 
         var pos = e.GetPosition(RootGrid);
+
+        if (!_moveOnlyMode)
+        {
+            var handle = HitTestHandle(pos);
+            if (handle != ResizeHandle.None)
+            {
+                _activeHandle = handle;
+                _resizeStartRect = _selectionDip;
+                _startPoint = pos;
+                CaptureMouse();
+                return;
+            }
+        }
+
         if (_selectionDip.Contains(pos))
         {
             _isDraggingBox = true;
@@ -135,6 +169,13 @@ public partial class RegionSelectorWindow : Window
     private void OnMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
         var pos = e.GetPosition(RootGrid);
+
+        if (_activeHandle != ResizeHandle.None)
+        {
+            ResizeSelection(pos);
+            UpdateVisuals();
+            return;
+        }
 
         if (_isDraggingBox)
         {
@@ -159,23 +200,168 @@ public partial class RegionSelectorWindow : Window
             }
 
             _selectionDip = new Rect(
-                Math.Clamp(x, 0, Width - 16),
-                Math.Clamp(y, 0, Height - 16),
-                Math.Clamp(w, 16, Width - x),
-                Math.Clamp(h, 16, Height - y));
+                Math.Clamp(x, 0, Width - MinSelectionDip),
+                Math.Clamp(y, 0, Height - MinSelectionDip),
+                Math.Clamp(w, MinSelectionDip, Width - Math.Clamp(x, 0, Width - MinSelectionDip)),
+                Math.Clamp(h, MinSelectionDip, Height - Math.Clamp(y, 0, Height - MinSelectionDip)));
 
             UpdateVisuals();
+        }
+        else
+        {
+            UpdateCursor(pos);
         }
     }
 
     private void OnMouseUp(object sender, MouseButtonEventArgs e)
     {
-        if (_isDrawing || _isDraggingBox)
+        if (_isDrawing || _isDraggingBox || _activeHandle != ResizeHandle.None)
         {
             _isDrawing = false;
             _isDraggingBox = false;
+            _activeHandle = ResizeHandle.None;
             ReleaseMouseCapture();
+            UpdateCursor(e.GetPosition(RootGrid));
         }
+    }
+
+    private ResizeHandle HitTestHandle(System.Windows.Point pos)
+    {
+        if (_moveOnlyMode || _selectionDip.Width <= 0 || _selectionDip.Height <= 0)
+            return ResizeHandle.None;
+
+        double left = _selectionDip.Left;
+        double right = _selectionDip.Right;
+        double top = _selectionDip.Top;
+        double bottom = _selectionDip.Bottom;
+
+        if (pos.X < left - CornerHitMarginDip || pos.X > right + CornerHitMarginDip ||
+            pos.Y < top - CornerHitMarginDip || pos.Y > bottom + CornerHitMarginDip)
+        {
+            return ResizeHandle.None;
+        }
+
+        // Corners take priority so they remain easy to grab even on small selections
+        bool cornerLeft = Math.Abs(pos.X - left) <= CornerHitMarginDip;
+        bool cornerRight = Math.Abs(pos.X - right) <= CornerHitMarginDip;
+        bool cornerTop = Math.Abs(pos.Y - top) <= CornerHitMarginDip;
+        bool cornerBottom = Math.Abs(pos.Y - bottom) <= CornerHitMarginDip;
+
+        if (cornerLeft && cornerTop) return ResizeHandle.TopLeft;
+        if (cornerRight && cornerTop) return ResizeHandle.TopRight;
+        if (cornerLeft && cornerBottom) return ResizeHandle.BottomLeft;
+        if (cornerRight && cornerBottom) return ResizeHandle.BottomRight;
+
+        // Edges
+        bool nearLeft = Math.Abs(pos.X - left) <= EdgeHitMarginDip && pos.Y >= top - EdgeHitMarginDip && pos.Y <= bottom + EdgeHitMarginDip;
+        bool nearRight = Math.Abs(pos.X - right) <= EdgeHitMarginDip && pos.Y >= top - EdgeHitMarginDip && pos.Y <= bottom + EdgeHitMarginDip;
+        bool nearTop = Math.Abs(pos.Y - top) <= EdgeHitMarginDip && pos.X >= left - EdgeHitMarginDip && pos.X <= right + EdgeHitMarginDip;
+        bool nearBottom = Math.Abs(pos.Y - bottom) <= EdgeHitMarginDip && pos.X >= left - EdgeHitMarginDip && pos.X <= right + EdgeHitMarginDip;
+
+        if (nearLeft) return ResizeHandle.Left;
+        if (nearRight) return ResizeHandle.Right;
+        if (nearTop) return ResizeHandle.Top;
+        if (nearBottom) return ResizeHandle.Bottom;
+
+        return ResizeHandle.None;
+    }
+
+    private void UpdateCursor(System.Windows.Point pos)
+    {
+        if (ToolbarPanel.IsMouseOver)
+        {
+            Cursor = System.Windows.Input.Cursors.Arrow;
+            return;
+        }
+
+        var handle = HitTestHandle(pos);
+        Cursor = handle switch
+        {
+            ResizeHandle.TopLeft or ResizeHandle.BottomRight => System.Windows.Input.Cursors.SizeNWSE,
+            ResizeHandle.TopRight or ResizeHandle.BottomLeft => System.Windows.Input.Cursors.SizeNESW,
+            ResizeHandle.Top or ResizeHandle.Bottom => System.Windows.Input.Cursors.SizeNS,
+            ResizeHandle.Left or ResizeHandle.Right => System.Windows.Input.Cursors.SizeWE,
+            _ when _selectionDip.Contains(pos) => System.Windows.Input.Cursors.SizeAll,
+            _ => _moveOnlyMode ? System.Windows.Input.Cursors.Arrow : System.Windows.Input.Cursors.Cross
+        };
+    }
+
+    private void ResizeSelection(System.Windows.Point pos)
+    {
+        double dx = pos.X - _startPoint.X;
+        double dy = pos.Y - _startPoint.Y;
+
+        double left = _resizeStartRect.Left;
+        double top = _resizeStartRect.Top;
+        double right = _resizeStartRect.Right;
+        double bottom = _resizeStartRect.Bottom;
+
+        bool hasLeft = _activeHandle is ResizeHandle.TopLeft or ResizeHandle.Left or ResizeHandle.BottomLeft;
+        bool hasRight = _activeHandle is ResizeHandle.TopRight or ResizeHandle.Right or ResizeHandle.BottomRight;
+        bool hasTop = _activeHandle is ResizeHandle.TopLeft or ResizeHandle.Top or ResizeHandle.TopRight;
+        bool hasBottom = _activeHandle is ResizeHandle.BottomLeft or ResizeHandle.Bottom or ResizeHandle.BottomRight;
+
+        if (_preset == AspectRatioPreset.Free)
+        {
+            if (hasLeft) left = Math.Clamp(left + dx, 0, right - MinSelectionDip);
+            if (hasRight) right = Math.Clamp(right + dx, left + MinSelectionDip, Width);
+            if (hasTop) top = Math.Clamp(top + dy, 0, bottom - MinSelectionDip);
+            if (hasBottom) bottom = Math.Clamp(bottom + dy, top + MinSelectionDip, Height);
+
+            _selectionDip = new Rect(left, top, right - left, bottom - top);
+            return;
+        }
+
+        double ratio = GetAspectRatio(_preset);
+        double minW = Math.Max(MinSelectionDip, MinSelectionDip * ratio);
+        double minH = Math.Max(MinSelectionDip, MinSelectionDip / ratio);
+
+        // Edge-only resize with locked aspect ratio: expand/shrink symmetrically on the perpendicular axis
+        if (_activeHandle is ResizeHandle.Top or ResizeHandle.Bottom)
+        {
+            double anchorY = hasTop ? bottom : top;
+            double maxH = hasTop ? anchorY : Height - anchorY;
+            double candH = _resizeStartRect.Height + (hasTop ? -dy : dy);
+            double newH = Math.Clamp(candH, minH, Math.Min(maxH, Width / ratio));
+            double newW = newH * ratio;
+            double centerX = (_resizeStartRect.Left + _resizeStartRect.Right) / 2.0;
+            double newLeft = Math.Clamp(centerX - newW / 2.0, 0, Math.Max(0, Width - newW));
+            double newTop = hasTop ? anchorY - newH : anchorY;
+            _selectionDip = new Rect(newLeft, newTop, newW, newH);
+            return;
+        }
+
+        if (_activeHandle is ResizeHandle.Left or ResizeHandle.Right)
+        {
+            double anchorX = hasLeft ? right : left;
+            double maxW = hasLeft ? anchorX : Width - anchorX;
+            double candW = _resizeStartRect.Width + (hasLeft ? -dx : dx);
+            double newW = Math.Clamp(candW, minW, Math.Min(maxW, Height * ratio));
+            double newH = newW / ratio;
+            double centerY = (_resizeStartRect.Top + _resizeStartRect.Bottom) / 2.0;
+            double newTop = Math.Clamp(centerY - newH / 2.0, 0, Math.Max(0, Height - newH));
+            double newLeft = hasLeft ? anchorX - newW : anchorX;
+            _selectionDip = new Rect(newLeft, newTop, newW, newH);
+            return;
+        }
+
+        // Corner resize with locked aspect ratio: opposite corner stays anchored
+        double cAnchorX = hasLeft ? right : left;
+        double cAnchorY = hasTop ? bottom : top;
+        double cMaxW = hasLeft ? cAnchorX : Width - cAnchorX;
+        double cMaxH = hasTop ? cAnchorY : Height - cAnchorY;
+        double cMaxAllowedW = Math.Min(cMaxW, cMaxH * ratio);
+
+        double cCandW = _resizeStartRect.Width + (hasLeft ? -dx : dx);
+        double cCandH = _resizeStartRect.Height + (hasTop ? -dy : dy);
+        double desiredW = (cCandW / ratio >= cCandH) ? cCandW : cCandH * ratio;
+
+        double finalW = Math.Clamp(desiredW, minW, Math.Max(minW, cMaxAllowedW));
+        double finalH = finalW / ratio;
+        double finalLeft = hasLeft ? cAnchorX - finalW : cAnchorX;
+        double finalTop = hasTop ? cAnchorY - finalH : cAnchorY;
+
+        _selectionDip = new Rect(finalLeft, finalTop, finalW, finalH);
     }
 
     private void UpdateVisuals()

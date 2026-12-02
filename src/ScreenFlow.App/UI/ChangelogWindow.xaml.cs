@@ -3,20 +3,46 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using ScreenFlow.App.Services;
 
 namespace ScreenFlow.App.UI;
 
 public partial class ChangelogWindow : Window
 {
-    public ChangelogWindow()
+    public bool InstallRequested { get; private set; }
+
+    public ChangelogWindow(UpdateInfo? pendingUpdate = null, bool showUpdateOnly = false)
     {
         InitializeComponent();
-        LoadChangelog();
+
+        if (showUpdateOnly && pendingUpdate != null)
+        {
+            Title = $"Что нового — ScreenFlow {pendingUpdate.TagName}";
+            HeaderTitle.Text = $"Доступно обновление {pendingUpdate.TagName}";
+            HeaderSubtitle.Text = "Список изменений новой версии (без скачивания)";
+            BtnInstallUpdate.Visibility = Visibility.Visible;
+
+            string notes = string.IsNullOrWhiteSpace(pendingUpdate.ReleaseNotes)
+                ? $"## [{pendingUpdate.TagName}]\n- Описание изменений не указано в релизе."
+                : pendingUpdate.ReleaseNotes;
+            RenderMarkdown(notes);
+            return;
+        }
+
+        if (pendingUpdate != null)
+        {
+            BtnInstallUpdate.Visibility = Visibility.Visible;
+            string notes = string.IsNullOrWhiteSpace(pendingUpdate.ReleaseNotes)
+                ? "Нажмите «Скачать и установить», чтобы обновиться."
+                : pendingUpdate.ReleaseNotes;
+            RenderMarkdown($"## [Доступно обновление: {pendingUpdate.TagName}]\n{notes}");
+        }
+
+        RenderMarkdown(ReadEmbeddedChangelog());
     }
 
-    private void LoadChangelog()
+    private void RenderMarkdown(string markdown)
     {
-        string markdown = ReadEmbeddedChangelog();
         foreach (var rawLine in markdown.Split('\n'))
         {
             string line = rawLine.TrimEnd('\r').Trim();
@@ -45,7 +71,7 @@ public partial class ChangelogWindow : Window
                     Margin = new Thickness(0, 6, 0, 3)
                 });
             }
-            else if (line.StartsWith("- "))
+            else if (line.StartsWith("- ") || line.StartsWith("* "))
             {
                 string clean = line[2..].Replace("**", "").Replace("`", "");
                 ContentPanel.Children.Add(new TextBlock
@@ -86,6 +112,12 @@ public partial class ChangelogWindow : Window
         }
         catch { }
         return "## [Нет данных]\n- Файл истории изменений не найден.";
+    }
+
+    private void OnInstallClick(object sender, RoutedEventArgs e)
+    {
+        InstallRequested = true;
+        Close();
     }
 
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
