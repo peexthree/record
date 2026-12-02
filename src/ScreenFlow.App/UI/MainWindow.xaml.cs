@@ -67,6 +67,9 @@ public partial class MainWindow : Window
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        var appVer = UpdateService.CurrentVersion;
+        TxtAppVersion.Text = $"v{appVer.Major}.{appVer.Minor}.{appVer.Build}";
+
         _ffmpegPath = EncoderDetector.FindFfmpegPath();
         if (_ffmpegPath == null)
         {

@@ -10,6 +10,7 @@ public sealed class TrayService : IDisposable
     private readonly ToolStripMenuItem _startStopItem;
     private readonly ToolStripMenuItem _pauseResumeItem;
     private readonly ToolStripMenuItem _updateItem;
+    private readonly string _versionTag;
     private nint _hIcon;
 
     public event Action? ShowWindowRequested;
@@ -21,6 +22,9 @@ public sealed class TrayService : IDisposable
 
     public TrayService()
     {
+        var v = UpdateService.CurrentVersion;
+        _versionTag = $"v{v.Major}.{v.Minor}.{v.Build}";
+
         _startStopItem = new ToolStripMenuItem("Начать запись", null, (_, _) => StartStopRequested?.Invoke());
         _pauseResumeItem = new ToolStripMenuItem("Пауза", null, (_, _) => PauseResumeRequested?.Invoke())
         {
@@ -29,7 +33,7 @@ public sealed class TrayService : IDisposable
         _updateItem = new ToolStripMenuItem("Проверить обновления", null, (_, _) => CheckUpdatesRequested?.Invoke());
 
         var menu = new ContextMenuStrip();
-        menu.Items.Add(new ToolStripMenuItem("Открыть ScreenFlow", null, (_, _) => ShowWindowRequested?.Invoke()));
+        menu.Items.Add(new ToolStripMenuItem($"Открыть ScreenFlow ({_versionTag})", null, (_, _) => ShowWindowRequested?.Invoke()));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(_startStopItem);
         menu.Items.Add(_pauseResumeItem);
@@ -41,7 +45,7 @@ public sealed class TrayService : IDisposable
         _notifyIcon = new NotifyIcon
         {
             Icon = CreateAppIcon(),
-            Text = "ScreenFlow — Запись экрана",
+            Text = $"ScreenFlow {_versionTag} — Запись экрана",
             Visible = true,
             ContextMenuStrip = menu
         };
@@ -55,8 +59,8 @@ public sealed class TrayService : IDisposable
         _pauseResumeItem.Enabled = isRecording;
         _pauseResumeItem.Text = isPaused ? "Продолжить" : "Пауза";
         _notifyIcon.Text = isRecording
-            ? (isPaused ? "ScreenFlow — Пауза" : "ScreenFlow — Идет запись...")
-            : "ScreenFlow — Запись экрана";
+            ? (isPaused ? $"ScreenFlow {_versionTag} — Пауза" : $"ScreenFlow {_versionTag} — Идет запись...")
+            : $"ScreenFlow {_versionTag} — Запись экрана";
     }
 
     public void SetUpdateAvailable(string tagName)
