@@ -221,6 +221,9 @@ public partial class MainWindow : Window
         string notes = string.IsNullOrWhiteSpace(info.ReleaseNotes) ? "Нажмите «Что нового?», чтобы посмотреть детали, или «Обновить»." : info.ReleaseNotes;
         UpdateBannerTitle.Text = $"Доступно обновление {info.TagName}";
         UpdateBannerNotes.Text = notes;
+        UpdateBannerProgressPanel.Visibility = Visibility.Collapsed;
+        UpdateBannerProgress.Value = 0;
+        BtnBannerInstallUpdate.IsEnabled = true;
         UpdateBanner.Visibility = Visibility.Visible;
 
         UpdateStatusText.Text = $"Доступна версия {info.TagName}! Нажмите «Что нового?», чтобы прочитать список изменений без скачивания.";
@@ -283,13 +286,28 @@ public partial class MainWindow : Window
     {
         if (_pendingUpdate == null) return;
         BtnInstallUpdate.IsEnabled = false;
+        BtnBannerInstallUpdate.IsEnabled = false;
         BtnCheckUpdates.IsEnabled = false;
+
+        UpdateProgress.Value = 0;
         UpdateProgress.Visibility = Visibility.Visible;
         UpdateStatusText.Text = $"Загрузка ScreenFlow {_pendingUpdate.TagName}...";
 
+        UpdateBannerProgress.Value = 0;
+        UpdateBannerProgressText.Text = $"Загрузка ScreenFlow {_pendingUpdate.TagName}...";
+        UpdateBannerProgressText.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x93, 0xC5, 0xFD));
+        UpdateBannerPercentText.Text = "0%";
+        UpdateBannerProgressPanel.Visibility = Visibility.Visible;
+
         try
         {
-            var progress = new Progress<double>(p => UpdateProgress.Value = p);
+            var progress = new Progress<double>(p =>
+            {
+                double clamped = Math.Clamp(p, 0, 1);
+                UpdateProgress.Value = clamped;
+                UpdateBannerProgress.Value = clamped;
+                UpdateBannerPercentText.Text = $"{(int)Math.Round(clamped * 100)}%";
+            });
             bool started = await UpdateService.DownloadAndInstallAsync(_pendingUpdate, progress);
             if (started)
             {
@@ -297,14 +315,21 @@ public partial class MainWindow : Window
                 System.Windows.Application.Current.Shutdown();
                 return;
             }
-            UpdateStatusText.Text = "В релизе не найден подходящий файл обновления.";
+            const string notFoundMsg = "В релизе не найден подходящий файл обновления.";
+            UpdateStatusText.Text = notFoundMsg;
+            UpdateBannerProgressText.Text = notFoundMsg;
+            UpdateBannerProgressText.Foreground = System.Windows.Media.Brushes.Orange;
         }
         catch (Exception ex)
         {
-            UpdateStatusText.Text = $"Ошибка загрузки обновления: {ex.Message}";
+            string errMsg = $"Ошибка загрузки обновления: {ex.Message}";
+            UpdateStatusText.Text = errMsg;
+            UpdateBannerProgressText.Text = errMsg;
+            UpdateBannerProgressText.Foreground = System.Windows.Media.Brushes.Salmon;
         }
 
         BtnInstallUpdate.IsEnabled = true;
+        BtnBannerInstallUpdate.IsEnabled = true;
         BtnCheckUpdates.IsEnabled = true;
     }
 

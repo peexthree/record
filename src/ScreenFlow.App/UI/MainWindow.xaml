@@ -51,18 +51,38 @@
                 Background="#172554" BorderBrush="#3B82F6" BorderThickness="1" CornerRadius="10"
                 Padding="12,9" Margin="0,0,0,10">
             <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
-                    <TextBlock x:Name="UpdateBannerTitle" Text="Доступно обновление" FontSize="12.5" FontWeight="Bold" Foreground="#FFFFFF"/>
-                    <TextBlock x:Name="UpdateBannerNotes" Text="" FontSize="11" Foreground="#BFDBFE" TextTrimming="CharacterEllipsis" MaxHeight="34" TextWrapping="Wrap"/>
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="📋 Что нового?" Padding="10,6" FontSize="12" Margin="0,0,8,0" Click="OnViewUpdateNotesClick"/>
-                    <Button Content="⬇ Обновить" Background="#22C55E" Foreground="#052E16" FontWeight="Bold"
-                            BorderThickness="0" Padding="12,6" FontSize="12" Click="OnInstallUpdateClick"/>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <TextBlock x:Name="UpdateBannerTitle" Text="Доступно обновление" FontSize="12.5" FontWeight="Bold" Foreground="#FFFFFF"/>
+                        <TextBlock x:Name="UpdateBannerNotes" Text="" FontSize="11" Foreground="#BFDBFE" TextTrimming="CharacterEllipsis" MaxHeight="34" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="📋 Что нового?" Padding="10,6" FontSize="12" Margin="0,0,8,0" Click="OnViewUpdateNotesClick"/>
+                        <Button x:Name="BtnBannerInstallUpdate" Content="⬇ Обновить" Style="{StaticResource UpdateShimmerButtonStyle}"
+                                Padding="14,6" FontSize="12" Click="OnInstallUpdateClick"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Progress bar directly under update banner -->
+                <StackPanel x:Name="UpdateBannerProgressPanel" Grid.Row="1" Visibility="Collapsed" Margin="0,8,0,0">
+                    <Grid Margin="0,0,0,4">
+                        <TextBlock x:Name="UpdateBannerProgressText" Text="Загрузка обновления..."
+                                   FontSize="11" Foreground="#93C5FD" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="UpdateBannerPercentText" Text="0%"
+                                   FontSize="11" FontWeight="SemiBold" Foreground="#E2E8F0"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+                    <ProgressBar x:Name="UpdateBannerProgress" Style="{StaticResource UpdateProgressBarStyle}"
+                                 Minimum="0" Maximum="1" Value="0"/>
                 </StackPanel>
             </Grid>
         </Border>
@@ -573,16 +593,16 @@
                             <TextBlock x:Name="UpdateStatusText" Text="Нажмите «Проверить», чтобы найти свежую версию."
                                        FontSize="12" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,0,0,10"/>
 
-                            <ProgressBar x:Name="UpdateProgress" Height="5" Minimum="0" Maximum="1" Value="0"
-                                         Visibility="Collapsed" Foreground="#3B82F6" Background="#0B101B" BorderThickness="0" Margin="0,0,0,10"/>
+                            <ProgressBar x:Name="UpdateProgress" Style="{StaticResource UpdateProgressBarStyle}" Minimum="0" Maximum="1" Value="0"
+                                         Visibility="Collapsed" Margin="0,0,0,10"/>
 
                             <StackPanel Orientation="Horizontal">
                                 <Button x:Name="BtnCheckUpdates" Content="↻ Проверить обновления" Padding="12,6" FontSize="12" Click="OnCheckUpdatesClick"/>
                                 <Button Content="📜 История изменений" Padding="12,6" FontSize="12" Margin="8,0,0,0" Click="OnOpenChangelogClick"/>
                                 <Button x:Name="BtnViewUpdateNotes" Content="📋 Что нового?" Padding="12,6" FontSize="12" Margin="8,0,0,0"
                                         Visibility="Collapsed" Click="OnViewUpdateNotesClick"/>
-                                <Button x:Name="BtnInstallUpdate" Content="⬇ Установить обновление" Background="{StaticResource BlueButtonGradient}"
-                                        BorderThickness="0" Padding="12,6" FontSize="12" Margin="8,0,0,0" Visibility="Collapsed" Click="OnInstallUpdateClick"/>
+                                <Button x:Name="BtnInstallUpdate" Content="⬇ Установить обновление" Style="{StaticResource UpdateShimmerButtonStyle}"
+                                        Padding="14,6" FontSize="12" Margin="8,0,0,0" Visibility="Collapsed" Click="OnInstallUpdateClick"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>
