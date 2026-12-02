@@ -67,16 +67,9 @@ public partial class RegionSelectorWindow : Window
 
         if (_moveOnlyMode)
         {
-            LblAspect.Visibility = Visibility.Collapsed;
-            BtnFree.Visibility = Visibility.Collapsed;
-            Btn16x9.Visibility = Visibility.Collapsed;
-            Btn9x16.Visibility = Visibility.Collapsed;
-            Btn1x1.Visibility = Visibility.Collapsed;
-            Btn4x3.Visibility = Visibility.Collapsed;
             ToolbarDivider.Visibility = Visibility.Collapsed;
             BtnStartRecord.Visibility = Visibility.Collapsed;
             BtnRegionScreenshot.Visibility = Visibility.Collapsed;
-            ResizeHandles.Visibility = Visibility.Collapsed;
         }
 
         // Convert physical pixel initialRegion to DIP after Loaded

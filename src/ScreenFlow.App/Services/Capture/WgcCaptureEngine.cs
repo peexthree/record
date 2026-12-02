@@ -43,6 +43,10 @@ public sealed class WgcCaptureEngine : ICaptureEngine
     private int _sourceHeight;
     private int _cropX;
     private int _cropY;
+    private int _cropW;
+    private int _cropH;
+    private int _stagingW;
+    private int _stagingH;
     private int _targetFps = 30;
 
     private readonly object _frameLock = new();
@@ -129,19 +133,11 @@ public sealed class WgcCaptureEngine : ICaptureEngine
             FrameHeight = Math.Max(16, _sourceHeight & ~1);
         }
 
-        var stagingDesc = new Texture2DDescription
-        {
-            Width = (uint)FrameWidth,
-            Height = (uint)FrameHeight,
-            MipLevels = 1,
-            ArraySize = 1,
-            Format = Format.B8G8R8A8_UNorm,
-            SampleDescription = new SampleDescription(1, 0),
-            Usage = ResourceUsage.Staging,
-            BindFlags = BindFlags.None,
-            CPUAccessFlags = CpuAccessFlags.Read
-        };
-        _stagingTexture = _d3dDevice.CreateTexture2D(stagingDesc);
+        _cropW = FrameWidth;
+        _cropH = FrameHeight;
+        _stagingW = FrameWidth;
+        _stagingH = FrameHeight;
+        _stagingTexture = CreateStagingTexture(FrameWidth, FrameHeight);
 
         _framePool = Direct3D11CaptureFramePool.CreateFreeThreaded(
             _winrtDevice,
@@ -189,12 +185,32 @@ public sealed class WgcCaptureEngine : ICaptureEngine
         _framePool = null;
     }
 
+    private ID3D11Texture2D CreateStagingTexture(int w, int h)
+    {
+        var stagingDesc = new Texture2DDescription
+        {
+            Width = (uint)w,
+            Height = (uint)h,
+            MipLevels = 1,
+            ArraySize = 1,
+            Format = Format.B8G8R8A8_UNorm,
+            SampleDescription = new SampleDescription(1, 0),
+            Usage = ResourceUsage.Staging,
+            BindFlags = BindFlags.None,
+            CPUAccessFlags = CpuAccessFlags.Read
+        };
+        return _d3dDevice!.CreateTexture2D(stagingDesc);
+    }
+
     public void UpdateRegion(CaptureRegion newRegion)
     {
         lock (_regionLock)
         {
-            _cropX = Math.Clamp(newRegion.X - _sourceX, 0, Math.Max(0, _sourceWidth - FrameWidth));
-            _cropY = Math.Clamp(newRegion.Y - _sourceY, 0, Math.Max(0, _sourceHeight - FrameHeight));
+            var norm = newRegion.NormalizeEven();
+            _cropW = Math.Clamp(norm.Width, 16, _sourceWidth) & ~1;
+            _cropH = Math.Clamp(norm.Height, 16, _sourceHeight) & ~1;
+            _cropX = Math.Clamp(norm.X - _sourceX, 0, Math.Max(0, _sourceWidth - _cropW));
+            _cropY = Math.Clamp(norm.Y - _sourceY, 0, Math.Max(0, _sourceHeight - _cropH));
         }
     }
 
@@ -232,16 +248,26 @@ public sealed class WgcCaptureEngine : ICaptureEngine
             nint pTex = access.GetInterface(ref texGuid);
             using var srcTex = new ID3D11Texture2D(pTex);
 
-            int cx, cy;
+            int cx, cy, cw, ch;
             lock (_regionLock)
             {
                 cx = _cropX;
                 cy = _cropY;
+                cw = _cropW;
+                ch = _cropH;
+            }
+
+            if (cw != _stagingW || ch != _stagingH)
+            {
+                _stagingTexture.Dispose();
+                _stagingTexture = CreateStagingTexture(cw, ch);
+                _stagingW = cw;
+                _stagingH = ch;
             }
 
             var desc = srcTex.Description;
-            int copyW = Math.Min(FrameWidth, (int)desc.Width - cx);
-            int copyH = Math.Min(FrameHeight, (int)desc.Height - cy);
+            int copyW = Math.Min(cw, (int)desc.Width - cx);
+            int copyH = Math.Min(ch, (int)desc.Height - cy);
             if (copyW <= 0 || copyH <= 0) return;
 
             var srcBox = new Box(cx, cy, 0, cx + copyW, cy + copyH, 1);
@@ -250,11 +276,11 @@ public sealed class WgcCaptureEngine : ICaptureEngine
             var mapped = _d3dContext.Map(_stagingTexture, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
             try
             {
-                int bytes = FrameWidth * FrameHeight * 4;
+                int bytes = cw * ch * 4;
                 byte[] buffer = new byte[bytes];
-                int dstStride = FrameWidth * 4;
+                int dstStride = cw * 4;
 
-                if (copyW == FrameWidth && copyH == FrameHeight && mapped.RowPitch == dstStride)
+                if (copyW == cw && copyH == ch && mapped.RowPitch == dstStride)
                 {
                     Marshal.Copy(mapped.DataPointer, buffer, 0, bytes);
                 }
@@ -265,6 +291,11 @@ public sealed class WgcCaptureEngine : ICaptureEngine
                     {
                         Marshal.Copy(mapped.DataPointer + row * (int)mapped.RowPitch, buffer, row * dstStride, rowBytes);
                     }
+                }
+
+                if (cw != FrameWidth || ch != FrameHeight)
+                {
+                    buffer = BgraFrameScaler.FitToFrame(buffer, cw, ch, dstStride, FrameWidth, FrameHeight);
                 }
 
                 lock (_frameLock)

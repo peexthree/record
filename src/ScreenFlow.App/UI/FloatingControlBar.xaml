@@ -70,7 +70,7 @@
                     Margin="0,0,5,0"
                     Click="OnPauseClick"/>
 
-            <!-- Move region (only enabled while paused in Region mode) -->
+            <!-- Move / resize region (enabled anytime in Region mode) -->
             <Button x:Name="BtnMoveRegion"
                     Content="✥ Рамка"
                     Background="#1E293B"
@@ -79,8 +79,7 @@
                     FontSize="12"
                     Margin="0,0,5,0"
                     Visibility="Collapsed"
-                    IsEnabled="False"
-                    ToolTip="Переместить область захвата во время паузы"
+                    ToolTip="Переместить или масштабировать область захвата"
                     Click="OnMoveRegionClick"/>
 
             <!-- Mic Mute -->

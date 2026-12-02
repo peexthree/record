@@ -31,6 +31,10 @@ public sealed class DxgiCaptureEngine : ICaptureEngine
 
     private int _cropX;
     private int _cropY;
+    private int _cropW;
+    private int _cropH;
+    private int _stagingW;
+    private int _stagingH;
     private int _targetFps = 30;
 
     private CancellationTokenSource? _cts;
@@ -122,10 +126,20 @@ public sealed class DxgiCaptureEngine : ICaptureEngine
             FrameHeight = _outputHeight & ~1;
         }
 
+        _cropW = FrameWidth;
+        _cropH = FrameHeight;
+        _stagingW = FrameWidth;
+        _stagingH = FrameHeight;
+
+        _stagingTexture = CreateStagingTexture(FrameWidth, FrameHeight);
+    }
+
+    private ID3D11Texture2D CreateStagingTexture(int w, int h)
+    {
         var stagingDesc = new Texture2DDescription
         {
-            Width = (uint)FrameWidth,
-            Height = (uint)FrameHeight,
+            Width = (uint)w,
+            Height = (uint)h,
             MipLevels = 1,
             ArraySize = 1,
             Format = Format.B8G8R8A8_UNorm,
@@ -134,7 +148,7 @@ public sealed class DxgiCaptureEngine : ICaptureEngine
             BindFlags = BindFlags.None,
             CPUAccessFlags = CpuAccessFlags.Read
         };
-        _stagingTexture = _device!.CreateTexture2D(stagingDesc);
+        return _device!.CreateTexture2D(stagingDesc);
     }
 
     public void Start()
@@ -159,8 +173,11 @@ public sealed class DxgiCaptureEngine : ICaptureEngine
     {
         lock (_regionLock)
         {
-            _cropX = Math.Clamp(newRegion.X - _outputX, 0, Math.Max(0, _outputWidth - FrameWidth));
-            _cropY = Math.Clamp(newRegion.Y - _outputY, 0, Math.Max(0, _outputHeight - FrameHeight));
+            var norm = newRegion.NormalizeEven();
+            _cropW = Math.Clamp(norm.Width, 16, _outputWidth) & ~1;
+            _cropH = Math.Clamp(norm.Height, 16, _outputHeight) & ~1;
+            _cropX = Math.Clamp(norm.X - _outputX, 0, Math.Max(0, _outputWidth - _cropW));
+            _cropY = Math.Clamp(norm.Y - _outputY, 0, Math.Max(0, _outputHeight - _cropH));
         }
     }
 
@@ -229,22 +246,32 @@ public sealed class DxgiCaptureEngine : ICaptureEngine
             res.CheckError();
 
             using var texture = desktopResource.QueryInterface<ID3D11Texture2D>();
-            int cx, cy;
+            int cx, cy, cw, ch;
             lock (_regionLock)
             {
                 cx = _cropX;
                 cy = _cropY;
+                cw = _cropW;
+                ch = _cropH;
             }
 
-            var srcBox = new Box(cx, cy, 0, cx + FrameWidth, cy + FrameHeight, 1);
+            if (cw != _stagingW || ch != _stagingH)
+            {
+                _stagingTexture.Dispose();
+                _stagingTexture = CreateStagingTexture(cw, ch);
+                _stagingW = cw;
+                _stagingH = ch;
+            }
+
+            var srcBox = new Box(cx, cy, 0, cx + cw, cy + ch, 1);
             _context.CopySubresourceRegion(_stagingTexture, 0, 0, 0, 0, texture, 0, srcBox);
 
             var mapped = _context.Map(_stagingTexture, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
             try
             {
-                int bytes = FrameWidth * FrameHeight * 4;
+                int bytes = cw * ch * 4;
                 byte[] buffer = new byte[bytes];
-                int dstStride = FrameWidth * 4;
+                int dstStride = cw * 4;
 
                 if (mapped.RowPitch == dstStride)
                 {
@@ -252,10 +279,15 @@ public sealed class DxgiCaptureEngine : ICaptureEngine
                 }
                 else
                 {
-                    for (int row = 0; row < FrameHeight; row++)
+                    for (int row = 0; row < ch; row++)
                     {
                         Marshal.Copy(mapped.DataPointer + row * (int)mapped.RowPitch, buffer, row * dstStride, dstStride);
                     }
+                }
+
+                if (cw != FrameWidth || ch != FrameHeight)
+                {
+                    buffer = BgraFrameScaler.FitToFrame(buffer, cw, ch, dstStride, FrameWidth, FrameHeight);
                 }
                 return buffer;
             }

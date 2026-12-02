@@ -93,7 +93,6 @@ public partial class FloatingControlBar : Window
     public void UpdateState(bool isPaused, bool isMicMuted)
     {
         BtnPause.Content = isPaused ? "▶ Продолжить" : "⏸ Пауза";
-        BtnMoveRegion.IsEnabled = isPaused;
         RecDot.Fill = isPaused
             ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(234, 179, 8))
             : new SolidColorBrush(System.Windows.Media.Color.FromRgb(239, 68, 68));

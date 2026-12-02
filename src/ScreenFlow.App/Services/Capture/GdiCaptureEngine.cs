@@ -81,8 +81,8 @@ public sealed class GdiCaptureEngine : ICaptureEngine
     {
         lock (_regionLock)
         {
-            // Keep width & height fixed so FFmpeg rawvideo stream dimensions don't break mid-recording
-            _region = new CaptureRegion(newRegion.X, newRegion.Y, FrameWidth, FrameHeight);
+            var norm = newRegion.NormalizeEven();
+            _region = new CaptureRegion(norm.X, norm.Y, Math.Max(16, norm.Width), Math.Max(16, norm.Height));
         }
     }
 
@@ -135,9 +135,13 @@ public sealed class GdiCaptureEngine : ICaptureEngine
                 }
             }
 
-            var data = GrabScreenBgra(reg.X, reg.Y, FrameWidth, FrameHeight, drawCursor: true);
+            var data = GrabScreenBgra(reg.X, reg.Y, reg.Width, reg.Height, drawCursor: true);
             if (data != null)
             {
+                if (reg.Width != FrameWidth || reg.Height != FrameHeight)
+                {
+                    data = BgraFrameScaler.FitToFrame(data, reg.Width, reg.Height, reg.Width * 4, FrameWidth, FrameHeight);
+                }
                 FrameArrived?.Invoke(this, new CapturedFrameEventArgs
                 {
                     BgraData = data,

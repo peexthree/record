@@ -744,6 +744,7 @@ public partial class MainWindow : Window
             if (s.CaptureMode == CaptureMode.Region)
             {
                 _borderOverlay = new RecordingBorderOverlay(s.LastRegion);
+                _borderOverlay.RegionChanged += OnLiveRegionChanged;
                 _borderOverlay.Show();
             }
 
@@ -855,9 +856,18 @@ public partial class MainWindow : Window
         _floatingBar?.UpdateState(_isPaused, _isMicMuted);
     }
 
+    private void OnLiveRegionChanged(CaptureRegion region)
+    {
+        if (!_isRecording || _captureEngine == null) return;
+        _settingsService.Current.LastRegion = region;
+        _captureEngine.UpdateRegion(region);
+        _floatingBar?.UpdateRegion(region);
+        UpdateRegionLabel();
+    }
+
     private void MoveRegionDuringPause()
     {
-        if (!_isRecording || !_isPaused || _captureEngine == null) return;
+        if (!_isRecording || _captureEngine == null) return;
 
         var selector = new RegionSelectorWindow(_settingsService.Current.LastRegion, moveOnlyMode: true);
         if (selector.ShowDialog() == true && selector.SelectedRegion != null)
