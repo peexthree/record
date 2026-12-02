@@ -1,5 +1,5 @@
 #define MyAppName "ScreenFlow"
-#define MyAppVersion "1.8.8"
+#define MyAppVersion "1.8.9"
 #define MyAppPublisher "ScreenFlow"
 #define MyAppExeName "ScreenFlow.exe"
 #define PublishDir "..\dist\publish"

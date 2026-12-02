@@ -40,6 +40,8 @@ public partial class MainWindow : Window
     private bool _isPaused;
     private bool _isMicMuted;
     private bool _isExiting;
+    private bool _isCheckingUpdates;
+    private bool _isInstallingUpdate;
 
     public MainWindow()
     {
@@ -118,6 +120,7 @@ public partial class MainWindow : Window
         {
             RestoreFromTray();
             TabBtnSettings.IsChecked = true;
+            if (_isInstallingUpdate) return;
             if (_pendingUpdate != null)
                 OnInstallUpdateClick(this, new RoutedEventArgs());
             else
@@ -221,9 +224,13 @@ public partial class MainWindow : Window
         string notes = string.IsNullOrWhiteSpace(info.ReleaseNotes) ? "Нажмите «Что нового?», чтобы посмотреть детали, или «Обновить»." : info.ReleaseNotes;
         UpdateBannerTitle.Text = $"Доступно обновление {info.TagName}";
         UpdateBannerNotes.Text = notes;
-        UpdateBannerProgressPanel.Visibility = Visibility.Collapsed;
-        UpdateBannerProgress.Value = 0;
-        BtnBannerInstallUpdate.IsEnabled = true;
+        if (!_isInstallingUpdate)
+        {
+            UpdateBannerProgressPanel.Visibility = Visibility.Collapsed;
+            UpdateBannerProgress.Value = 0;
+        }
+        BtnBannerInstallUpdate.IsEnabled = !_isInstallingUpdate;
+        BtnInstallUpdate.IsEnabled = !_isInstallingUpdate;
         UpdateBanner.Visibility = Visibility.Visible;
 
         UpdateStatusText.Text = $"Доступна версия {info.TagName}! Нажмите «Что нового?», чтобы прочитать список изменений без скачивания.";
@@ -252,6 +259,8 @@ public partial class MainWindow : Window
 
     private async void OnCheckUpdatesClick(object sender, RoutedEventArgs e)
     {
+        if (_isCheckingUpdates || _isInstallingUpdate) return;
+        _isCheckingUpdates = true;
         BtnCheckUpdates.IsEnabled = false;
         UpdateStatusText.Text = "Проверка обновлений...";
         try
@@ -279,15 +288,21 @@ public partial class MainWindow : Window
         {
             UpdateStatusText.Text = $"Ошибка проверки обновлений: {ex.Message}";
         }
-        BtnCheckUpdates.IsEnabled = true;
+        finally
+        {
+            _isCheckingUpdates = false;
+            BtnCheckUpdates.IsEnabled = !_isInstallingUpdate;
+        }
     }
 
     private async void OnInstallUpdateClick(object sender, RoutedEventArgs e)
     {
-        if (_pendingUpdate == null) return;
+        if (_pendingUpdate == null || _isInstallingUpdate) return;
+        _isInstallingUpdate = true;
         BtnInstallUpdate.IsEnabled = false;
         BtnBannerInstallUpdate.IsEnabled = false;
         BtnCheckUpdates.IsEnabled = false;
+        _trayService.SetUpdateEnabled(false);
 
         UpdateProgress.Value = 0;
         UpdateProgress.Visibility = Visibility.Visible;
@@ -327,10 +342,17 @@ public partial class MainWindow : Window
             UpdateBannerProgressText.Text = errMsg;
             UpdateBannerProgressText.Foreground = System.Windows.Media.Brushes.Salmon;
         }
-
-        BtnInstallUpdate.IsEnabled = true;
-        BtnBannerInstallUpdate.IsEnabled = true;
-        BtnCheckUpdates.IsEnabled = true;
+        finally
+        {
+            if (!_isExiting)
+            {
+                _isInstallingUpdate = false;
+                BtnInstallUpdate.IsEnabled = true;
+                BtnBannerInstallUpdate.IsEnabled = true;
+                BtnCheckUpdates.IsEnabled = !_isCheckingUpdates;
+                _trayService.SetUpdateEnabled(true);
+            }
+        }
     }
 
     private void OnViewUpdateNotesClick(object sender, RoutedEventArgs e)
@@ -1045,11 +1067,13 @@ public partial class MainWindow : Window
         try { System.Diagnostics.Process.GetCurrentProcess().PriorityClass = System.Diagnostics.ProcessPriorityClass.Normal; } catch { }
     }
 
-    private void RestoreFromTray()
+    public void RestoreFromTray()
     {
-        Show();
-        WindowState = WindowState.Normal;
+        if (!IsVisible) Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
+        Topmost = true;
+        Topmost = false;
     }
 
     private sealed record LibraryItem(string Icon, string FileName, string Subtitle, string FullPath);

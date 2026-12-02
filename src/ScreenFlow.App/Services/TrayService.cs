@@ -68,6 +68,11 @@ public sealed class TrayService : IDisposable
         _updateItem.Text = $"⬇ Обновить до {tagName}";
     }
 
+    public void SetUpdateEnabled(bool enabled)
+    {
+        _updateItem.Enabled = enabled;
+    }
+
     public void ShowBalloon(string title, string message)
     {
         _notifyIcon.ShowBalloonTip(2500, title, message, ToolTipIcon.Info);
