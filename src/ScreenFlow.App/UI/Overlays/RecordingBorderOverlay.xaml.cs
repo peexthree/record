@@ -37,6 +37,7 @@ public partial class RecordingBorderOverlay : Window
     private DragMode _dragMode = DragMode.None;
     private WpfPoint _dragStartScreen;
     private CaptureRegion _dragStartRegion;
+    private nint _hwnd;
 
     public RecordingBorderOverlay(CaptureRegion region)
     {
@@ -54,21 +55,40 @@ public partial class RecordingBorderOverlay : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        var hwnd = new WindowInteropHelper(this).Handle;
-        int exStyle = NativeMethods.GetWindowLong(hwnd, NativeMethods.GWL_EXSTYLE);
-        NativeMethods.SetWindowLong(hwnd, NativeMethods.GWL_EXSTYLE, exStyle | NativeMethods.WS_EX_TOOLWINDOW);
-        NativeMethods.SetWindowDisplayAffinity(hwnd, NativeMethods.WDA_EXCLUDEFROMCAPTURE);
+        _hwnd = new WindowInteropHelper(this).Handle;
+        int exStyle = NativeMethods.GetWindowLong(_hwnd, NativeMethods.GWL_EXSTYLE);
+        NativeMethods.SetWindowLong(_hwnd, NativeMethods.GWL_EXSTYLE, exStyle | NativeMethods.WS_EX_TOOLWINDOW);
+        NativeMethods.SetWindowDisplayAffinity(_hwnd, NativeMethods.WDA_EXCLUDEFROMCAPTURE);
     }
 
     public void UpdateBounds(CaptureRegion region)
     {
         _region = region.NormalizeEven();
-        _dragStartRegion = _region;
+        if (_dragMode == DragMode.None)
+        {
+            _dragStartRegion = _region;
+        }
+
         double dpi = DpiHelper.GetDpiScaleForWindow(this);
-        Left = (_region.X / dpi) - BorderPadDip;
-        Top = (_region.Y / dpi) - BorderPadDip;
-        Width = (_region.Width / dpi) + BorderPadDip * 2;
-        Height = (_region.Height / dpi) + BorderPadDip * 2;
+        if (_hwnd != nint.Zero)
+        {
+            int padPx = (int)Math.Round(BorderPadDip * dpi);
+            NativeMethods.SetWindowPos(
+                _hwnd,
+                nint.Zero,
+                _region.X - padPx,
+                _region.Y - padPx,
+                _region.Width + padPx * 2,
+                _region.Height + padPx * 2,
+                NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
+        }
+        else
+        {
+            Left = (_region.X / dpi) - BorderPadDip;
+            Top = (_region.Y / dpi) - BorderPadDip;
+            Width = (_region.Width / dpi) + BorderPadDip * 2;
+            Height = (_region.Height / dpi) + BorderPadDip * 2;
+        }
         SizeBadgeText.Text = $"✥ {_region.Width}×{_region.Height}";
     }
 
@@ -144,23 +164,27 @@ public partial class RecordingBorderOverlay : Window
 
             if (_dragMode is DragMode.Left or DragMode.TopLeft or DragMode.BottomLeft)
             {
-                x = Math.Clamp(x + dx, _virtualBounds.X, right - MinSizePx);
-                w = right - x;
+                int newX = Math.Clamp(x + dx, _virtualBounds.X, right - MinSizePx);
+                int evenW = Math.Max(MinSizePx, (right - newX) & ~1);
+                x = right - evenW;
+                w = evenW;
             }
             if (_dragMode is DragMode.Right or DragMode.TopRight or DragMode.BottomRight)
             {
                 int newRight = Math.Clamp(right + dx, x + MinSizePx, _virtualBounds.X + _virtualBounds.Width);
-                w = newRight - x;
+                w = Math.Max(MinSizePx, (newRight - x) & ~1);
             }
             if (_dragMode is DragMode.Top or DragMode.TopLeft or DragMode.TopRight)
             {
-                y = Math.Clamp(y + dy, _virtualBounds.Y, bottom - MinSizePx);
-                h = bottom - y;
+                int newY = Math.Clamp(y + dy, _virtualBounds.Y, bottom - MinSizePx);
+                int evenH = Math.Max(MinSizePx, (bottom - newY) & ~1);
+                y = bottom - evenH;
+                h = evenH;
             }
             if (_dragMode is DragMode.Bottom or DragMode.BottomLeft or DragMode.BottomRight)
             {
                 int newBottom = Math.Clamp(bottom + dy, y + MinSizePx, _virtualBounds.Y + _virtualBounds.Height);
-                h = newBottom - y;
+                h = Math.Max(MinSizePx, (newBottom - y) & ~1);
             }
         }
 
@@ -176,6 +200,7 @@ public partial class RecordingBorderOverlay : Window
     {
         if (_dragMode == DragMode.None) return;
         _dragMode = DragMode.None;
+        _dragStartRegion = _region;
         ReleaseMouseCapture();
     }
 }

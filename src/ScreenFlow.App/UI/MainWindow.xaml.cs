@@ -859,6 +859,7 @@ public partial class MainWindow : Window
     private void OnLiveRegionChanged(CaptureRegion region)
     {
         if (!_isRecording || _captureEngine == null) return;
+        _activeCaptureBounds = region;
         _settingsService.Current.LastRegion = region;
         _captureEngine.UpdateRegion(region);
         _floatingBar?.UpdateRegion(region);
@@ -872,6 +873,7 @@ public partial class MainWindow : Window
         var selector = new RegionSelectorWindow(_settingsService.Current.LastRegion, moveOnlyMode: true);
         if (selector.ShowDialog() == true && selector.SelectedRegion != null)
         {
+            _activeCaptureBounds = selector.SelectedRegion;
             _settingsService.Current.LastRegion = selector.SelectedRegion;
             _settingsService.Save();
             _captureEngine.UpdateRegion(selector.SelectedRegion);
