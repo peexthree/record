@@ -21,9 +21,14 @@ public sealed class AppSettings
     public ContainerFormat ContainerFormat { get; set; } = ContainerFormat.Mp4;
     public RateControlMode RateControlMode { get; set; } = RateControlMode.Crf;
     public ChromaFormatOption ChromaFormat { get; set; } = ChromaFormatOption.Yuv420;
+    public H264ProfileOption H264Profile { get; set; } = H264ProfileOption.High;
+    public int KeyframeIntervalSec { get; set; } = 2; // 0 = Auto
     public int CrfValue { get; set; } = 22;
     public int BitrateKbps { get; set; } = 8000;
     public int AudioBitrateKbps { get; set; } = 192;
+    public bool CaptureCursor { get; set; } = true;
+    public bool HighProcessPriority { get; set; } = false;
+    public NoiseSuppressionLevel NoiseSuppressionLevel { get; set; } = NoiseSuppressionLevel.Standard;
 
     // Audio settings
     public bool CaptureSystemAudio { get; set; } = true;
@@ -53,6 +58,7 @@ public sealed class AppSettings
     public bool MinimizeToTray { get; set; } = true;
     public bool CopyScreenshotToClipboard { get; set; } = true;
     public int AutoStopMinutes { get; set; } = 0; // 0 = disabled
+    public string LastSeenVersion { get; set; } = "";
 
     // Global Hotkeys (VirtualKey + Modifiers)
     public string HotkeyStartStop { get; set; } = "Ctrl+Shift+R";

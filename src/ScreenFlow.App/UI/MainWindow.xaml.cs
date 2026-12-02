@@ -122,11 +122,28 @@ public partial class MainWindow : Window
         });
         _trayService.ExitRequested += () => Dispatcher.Invoke(ExitApplication);
 
-        UpdateVersionText.Text = $"Версия: {UpdateService.CurrentVersion.ToString(3)}";
+        string currentVer = UpdateService.CurrentVersion.ToString(3);
+        UpdateVersionText.Text = $"Версия: {currentVer}";
         RefreshLibrary();
         _ = LoadWebcamsAsync();
         _ = CheckCrashRecoveryAsync();
         _ = CheckForUpdatesSilentlyAsync();
+
+        if (s.LastSeenVersion != currentVer)
+        {
+            bool wasPreviousVersion = !string.IsNullOrEmpty(s.LastSeenVersion);
+            s.LastSeenVersion = currentVer;
+            _settingsService.Save();
+
+            if (wasPreviousVersion)
+            {
+                Dispatcher.BeginInvoke(() =>
+                {
+                    var win = new ChangelogWindow { Owner = this };
+                    win.ShowDialog();
+                });
+            }
+        }
     }
 
     private void RegisterHotkeysWithFeedback(AppSettings s)
@@ -339,6 +356,10 @@ public partial class MainWindow : Window
         SelectComboByTag(ComboContainer, s.ContainerFormat.ToString());
         SelectComboByTag(ComboRateControl, s.RateControlMode.ToString());
         SelectComboByTag(ComboAudioBitrate, s.AudioBitrateKbps.ToString());
+        SelectComboByTag(ComboH264Profile, s.H264Profile.ToString());
+        SelectComboByTag(ComboKeyframe, s.KeyframeIntervalSec.ToString());
+        ChkCaptureCursor.IsChecked = s.CaptureCursor;
+        ChkHighPriority.IsChecked = s.HighProcessPriority;
         TxtQualityValue.Text = s.RateControlMode == RateControlMode.Crf ? s.CrfValue.ToString() : s.BitrateKbps.ToString();
 
         ChkSystemAudio.IsChecked = s.CaptureSystemAudio;
@@ -346,6 +367,7 @@ public partial class MainWindow : Window
         ChkMicAudio.IsChecked = s.CaptureMicrophone;
         SliderMicVolume.Value = s.MicrophoneVolume;
         ChkNoiseSuppression.IsChecked = s.EnableNoiseSuppression;
+        SelectComboByTag(ComboDenoiseLevel, s.NoiseSuppressionLevel.ToString());
         ChkSeparateTracks.IsChecked = s.SeparateAudioTracks;
 
         ChkWebcam.IsChecked = s.EnableWebcamOverlay;
@@ -356,6 +378,7 @@ public partial class MainWindow : Window
         ChkAutoFadeDraw.IsChecked = s.AutoFadeAnnotations;
 
         TxtOutputDir.Text = s.OutputDirectory;
+        TxtFilePattern.Text = s.FileNamePattern;
         ChkCountdown.IsChecked = s.CountdownEnabled;
         ChkPreviewAfterStop.IsChecked = s.ShowPreviewAfterStop;
         ChkCopyScreenshotClipboard.IsChecked = s.CopyScreenshotToClipboard;
@@ -428,6 +451,15 @@ public partial class MainWindow : Window
         if (ComboAudioBitrate.SelectedItem is ComboBoxItem audItem && int.TryParse(audItem.Tag?.ToString(), out int audKbps))
             s.AudioBitrateKbps = audKbps;
 
+        if (ComboH264Profile.SelectedItem is ComboBoxItem profItem && Enum.TryParse<H264ProfileOption>(profItem.Tag?.ToString(), out var prof))
+            s.H264Profile = prof;
+
+        if (ComboKeyframe.SelectedItem is ComboBoxItem kfItem && int.TryParse(kfItem.Tag?.ToString(), out int kfSec))
+            s.KeyframeIntervalSec = kfSec;
+
+        s.CaptureCursor = ChkCaptureCursor.IsChecked == true;
+        s.HighProcessPriority = ChkHighPriority.IsChecked == true;
+
         if (int.TryParse(TxtQualityValue.Text, out int qVal))
         {
             if (s.RateControlMode == RateControlMode.Crf) s.CrfValue = qVal;
@@ -439,6 +471,8 @@ public partial class MainWindow : Window
         s.CaptureMicrophone = ChkMicAudio.IsChecked == true;
         s.MicrophoneVolume = SliderMicVolume.Value;
         s.EnableNoiseSuppression = ChkNoiseSuppression.IsChecked == true;
+        if (ComboDenoiseLevel.SelectedItem is ComboBoxItem denItem && Enum.TryParse<NoiseSuppressionLevel>(denItem.Tag?.ToString(), out var den))
+            s.NoiseSuppressionLevel = den;
         s.SeparateAudioTracks = ChkSeparateTracks.IsChecked == true;
         if (ComboMics.SelectedItem is AudioDeviceInfo mic)
             s.SelectedMicrophoneId = mic.Id;
@@ -454,6 +488,9 @@ public partial class MainWindow : Window
 
         if (!string.IsNullOrWhiteSpace(TxtOutputDir.Text))
             s.OutputDirectory = TxtOutputDir.Text.Trim();
+
+        if (!string.IsNullOrWhiteSpace(TxtFilePattern.Text))
+            s.FileNamePattern = TxtFilePattern.Text.Trim();
 
         s.CountdownEnabled = ChkCountdown.IsChecked == true;
         s.ShowPreviewAfterStop = ChkPreviewAfterStop.IsChecked == true;
@@ -638,6 +675,14 @@ public partial class MainWindow : Window
                 ComboWindows.SelectedItem as WindowInfo,
                 targetFps,
                 out _);
+
+            if (_captureEngine is WgcCaptureEngine wgc)
+                wgc.CaptureCursor = s.CaptureCursor;
+
+            if (s.HighProcessPriority)
+            {
+                try { System.Diagnostics.Process.GetCurrentProcess().PriorityClass = System.Diagnostics.ProcessPriorityClass.High; } catch { }
+            }
 
             var audioPipes = _audioMixer.StartPipeStreaming(s.SeparateAudioTracks);
 
@@ -921,6 +966,8 @@ public partial class MainWindow : Window
         _recordingSession = null;
         _captureEngine?.Dispose();
         _captureEngine = null;
+
+        try { System.Diagnostics.Process.GetCurrentProcess().PriorityClass = System.Diagnostics.ProcessPriorityClass.Normal; } catch { }
     }
 
     private void RestoreFromTray()

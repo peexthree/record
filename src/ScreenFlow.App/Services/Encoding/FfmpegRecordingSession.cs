@@ -114,18 +114,25 @@ public sealed class FfmpegRecordingSession : IDisposable
             AddArgs(psi, "-vf", scaleFilter);
         }
 
-        AddArgs(psi, BuildVideoCodecArgsList(settings, _encoderUsed));
+        AddArgs(psi, BuildVideoCodecArgsList(settings, _encoderUsed, fps));
 
         int audioBitrate = settings.IsAdvancedMode
             ? Math.Clamp(settings.AudioBitrateKbps, 96, 320)
             : 192;
+
+        string denoiseFilter = settings.NoiseSuppressionLevel switch
+        {
+            NoiseSuppressionLevel.Light => "afftdn=nf=-20",
+            NoiseSuppressionLevel.Strong => "afftdn=nf=-35",
+            _ => "afftdn=nf=-25"
+        };
 
         if (hasSeparate)
         {
             AddArgs(psi, "-map", "0:v", "-map", "1:a", "-map", "2:a", "-c:a", "aac", "-b:a", $"{audioBitrate}k");
             if (settings.EnableNoiseSuppression)
             {
-                AddArgs(psi, "-filter:a:1", "afftdn=nf=-25");
+                AddArgs(psi, "-filter:a:1", denoiseFilter);
             }
             AddArgs(psi, "-metadata:s:a:0", "title=System", "-metadata:s:a:1", "title=Microphone");
         }
@@ -133,7 +140,7 @@ public sealed class FfmpegRecordingSession : IDisposable
         {
             if (settings.EnableNoiseSuppression && settings.CaptureMicrophone)
             {
-                AddArgs(psi, "-af", "afftdn=nf=-25");
+                AddArgs(psi, "-af", denoiseFilter);
             }
             AddArgs(psi, "-c:a", "aac", "-b:a", $"{audioBitrate}k");
         }
@@ -350,7 +357,7 @@ public sealed class FfmpegRecordingSession : IDisposable
         return $"scale=-2:{maxHeight}";
     }
 
-    private static string[] BuildVideoCodecArgsList(AppSettings settings, string encoder)
+    private static string[] BuildVideoCodecArgsList(AppSettings settings, string encoder, int fps)
     {
         if (!settings.IsAdvancedMode)
         {
@@ -384,6 +391,22 @@ public sealed class FfmpegRecordingSession : IDisposable
             ? "yuv444p"
             : "yuv420p";
 
+        string profile = pixFmt == "yuv444p"
+            ? (encoder == "libx264" ? "high444" : "high444p")
+            : settings.H264Profile switch
+            {
+                H264ProfileOption.Main => "main",
+                H264ProfileOption.Baseline => "baseline",
+                _ => "high"
+            };
+
+        var extra = new List<string> { "-pix_fmt", pixFmt, "-profile:v", profile };
+        if (settings.KeyframeIntervalSec > 0)
+        {
+            extra.Add("-g");
+            extra.Add((fps * Math.Clamp(settings.KeyframeIntervalSec, 1, 10)).ToString());
+        }
+
         string nvPreset = settings.EncoderSpeed switch
         {
             EncoderSpeedPreset.Fast => "p3",
@@ -403,27 +426,32 @@ public sealed class FfmpegRecordingSession : IDisposable
             _ => "balanced"
         };
 
+        var result = new List<string>();
         if (settings.RateControlMode == RateControlMode.Cbr)
         {
             int kbps = Math.Clamp(settings.BitrateKbps, 500, 100000);
-            return new[] { "-c:v", encoder, "-b:v", $"{kbps}k", "-maxrate", $"{kbps}k", "-bufsize", $"{kbps * 2}k", "-pix_fmt", pixFmt };
+            result.AddRange(new[] { "-c:v", encoder, "-b:v", $"{kbps}k", "-maxrate", $"{kbps}k", "-bufsize", $"{kbps * 2}k" });
         }
-
-        if (settings.RateControlMode == RateControlMode.Vbr)
+        else if (settings.RateControlMode == RateControlMode.Vbr)
         {
             int kbps = Math.Clamp(settings.BitrateKbps, 500, 100000);
             int maxKbps = (int)(kbps * 1.5);
-            return new[] { "-c:v", encoder, "-b:v", $"{kbps}k", "-maxrate", $"{maxKbps}k", "-bufsize", $"{maxKbps * 2}k", "-pix_fmt", pixFmt };
+            result.AddRange(new[] { "-c:v", encoder, "-b:v", $"{kbps}k", "-maxrate", $"{maxKbps}k", "-bufsize", $"{maxKbps * 2}k" });
+        }
+        else
+        {
+            int crf = Math.Clamp(settings.CrfValue, 10, 40);
+            result.AddRange(encoder switch
+            {
+                "h264_nvenc" => new[] { "-c:v", "h264_nvenc", "-preset", nvPreset, "-cq", crf.ToString() },
+                "h264_amf" => new[] { "-c:v", "h264_amf", "-quality", amfQuality, "-qp_i", crf.ToString(), "-qp_p", crf.ToString() },
+                "h264_qsv" => new[] { "-c:v", "h264_qsv", "-global_quality", crf.ToString() },
+                _ => new[] { "-c:v", "libx264", "-preset", x264Preset, "-crf", crf.ToString() }
+            });
         }
 
-        int crf = Math.Clamp(settings.CrfValue, 10, 40);
-        return encoder switch
-        {
-            "h264_nvenc" => new[] { "-c:v", "h264_nvenc", "-preset", nvPreset, "-cq", crf.ToString(), "-pix_fmt", pixFmt },
-            "h264_amf" => new[] { "-c:v", "h264_amf", "-quality", amfQuality, "-qp_i", crf.ToString(), "-qp_p", crf.ToString(), "-pix_fmt", pixFmt },
-            "h264_qsv" => new[] { "-c:v", "h264_qsv", "-global_quality", crf.ToString(), "-pix_fmt", pixFmt },
-            _ => new[] { "-c:v", "libx264", "-preset", x264Preset, "-crf", crf.ToString(), "-pix_fmt", pixFmt }
-        };
+        result.AddRange(extra);
+        return result.ToArray();
     }
 
     public static async Task<bool> TrimWithoutReencodeAsync(

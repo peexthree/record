@@ -71,6 +71,20 @@ public enum ChromaFormatOption
     Yuv444
 }
 
+public enum H264ProfileOption
+{
+    High,
+    Main,
+    Baseline
+}
+
+public enum NoiseSuppressionLevel
+{
+    Light,
+    Standard,
+    Strong
+}
+
 public sealed record CaptureRegion(int X, int Y, int Width, int Height)
 {
     public bool IsValid => Width >= 16 && Height >= 16;

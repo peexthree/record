@@ -25,6 +25,7 @@ public sealed class WgcCaptureEngine : ICaptureEngine
     public string EngineName => "Windows.Graphics.Capture (WGC)";
     public int FrameWidth { get; private set; }
     public int FrameHeight { get; private set; }
+    public bool CaptureCursor { get; set; } = true;
 
     public event EventHandler<CapturedFrameEventArgs>? FrameArrived;
 
@@ -152,13 +153,17 @@ public sealed class WgcCaptureEngine : ICaptureEngine
         _session = _framePool.CreateCaptureSession(_captureItem);
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041))
         {
-            _session.IsCursorCaptureEnabled = true;
+            _session.IsCursorCaptureEnabled = CaptureCursor;
         }
     }
 
     public void Start()
     {
         _isPaused = false;
+        if (_session != null && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041))
+        {
+            _session.IsCursorCaptureEnabled = CaptureCursor;
+        }
         _session?.StartCapture();
         _cts = new CancellationTokenSource();
         _paceTask = Task.Run(() => PacingLoop(_cts.Token));
