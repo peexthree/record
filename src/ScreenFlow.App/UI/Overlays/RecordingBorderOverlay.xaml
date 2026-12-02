@@ -8,9 +8,17 @@
         ShowInTaskbar="False"
         IsHitTestVisible="False"
         ResizeMode="NoResize">
-    <Border BorderBrush="#38BDF8" BorderThickness="2" CornerRadius="2" Opacity="0.85">
-        <Border.Effect>
-            <DropShadowEffect Color="#38BDF8" BlurRadius="8" ShadowDepth="0" Opacity="0.7"/>
-        </Border.Effect>
-    </Border>
+    <Grid>
+        <Border BorderBrush="#38BDF8" BorderThickness="2" CornerRadius="2" Opacity="0.88">
+            <Border.Effect>
+                <DropShadowEffect Color="#38BDF8" BlurRadius="8" ShadowDepth="0" Opacity="0.7"/>
+            </Border.Effect>
+        </Border>
+        <!-- Compact Bandicam-style resolution badge at top-left of frame -->
+        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,4,0,0"
+                Background="#CC0B111E" BorderBrush="#2E3C59" BorderThickness="1" CornerRadius="4" Padding="6,2">
+            <TextBlock x:Name="SizeBadgeText" Text="1280×720"
+                       Foreground="#38BDF8" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold"/>
+        </Border>
+    </Grid>
 </Window>

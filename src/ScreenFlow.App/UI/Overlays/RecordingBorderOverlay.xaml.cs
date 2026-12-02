@@ -30,5 +30,6 @@ public partial class RecordingBorderOverlay : Window
         Top = (region.Y - 2) / dpi;
         Width = (region.Width + 4) / dpi;
         Height = (region.Height + 4) / dpi;
+        SizeBadgeText.Text = $"{region.Width}×{region.Height}";
     }
 }

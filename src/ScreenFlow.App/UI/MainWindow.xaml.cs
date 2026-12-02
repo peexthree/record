@@ -576,6 +576,21 @@ public partial class MainWindow : Window
             _settingsService.Current.LastRegion = selector.SelectedRegion;
             _settingsService.Save();
             UpdateRegionLabel();
+
+            if (selector.ResultAction == RegionSelectorWindow.RegionSelectionAction.StartRecording)
+            {
+                RbModeRegion.IsChecked = true;
+                ToggleRecording();
+                return;
+            }
+
+            if (selector.ResultAction == RegionSelectorWindow.RegionSelectionAction.TakeScreenshot)
+            {
+                RbModeRegion.IsChecked = true;
+                TakeScreenshot();
+                Show();
+                return;
+            }
         }
         Show();
     }
@@ -752,11 +767,12 @@ public partial class MainWindow : Window
             _annotationOverlay.Show();
             _annotationOverlay.SetInteractive(false);
 
-            _floatingBar = new FloatingControlBar(s.CaptureMode == CaptureMode.Region);
+            _floatingBar = new FloatingControlBar(s.CaptureMode == CaptureMode.Region, s.CaptureMode == CaptureMode.Region ? s.LastRegion : null);
             _floatingBar.PauseResumeRequested += TogglePause;
             _floatingBar.StopRequested += async () => await StopRecordingAsync();
             _floatingBar.MuteMicRequested += ToggleMicMute;
             _floatingBar.MoveRegionRequested += MoveRegionDuringPause;
+            _floatingBar.ScreenshotRequested += TakeScreenshot;
             _floatingBar.DrawRequested += ToggleAnnotationMode;
             _floatingBar.Show();
 
@@ -847,6 +863,7 @@ public partial class MainWindow : Window
             _settingsService.Save();
             _captureEngine.UpdateRegion(selector.SelectedRegion);
             _borderOverlay?.UpdateBounds(selector.SelectedRegion);
+            _floatingBar?.UpdateRegion(selector.SelectedRegion);
             UpdateRegionLabel();
         }
     }
@@ -912,7 +929,7 @@ public partial class MainWindow : Window
                     ? $"{fileName} (скопирован в буфер)"
                     : fileName);
 
-                if (s.ShowPreviewAfterStop && File.Exists(outPath))
+                if (!_isRecording && s.ShowPreviewAfterStop && File.Exists(outPath))
                 {
                     var editor = new ScreenshotEditorWindow(outPath);
                     editor.Show();

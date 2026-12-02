@@ -54,30 +54,61 @@
             </Grid>
         </Border>
 
-        <!-- Floating toolbar for aspect presets & confirm -->
+        <!-- Floating toolbar for aspect presets & confirm (docked near selection) -->
         <Border x:Name="ToolbarPanel"
-                HorizontalAlignment="Center"
+                HorizontalAlignment="Left"
                 VerticalAlignment="Top"
-                Margin="0,20,0,0"
-                Background="#EE1E293B"
-                BorderBrush="#475569"
-                BorderThickness="1"
-                CornerRadius="8"
+                Margin="20,20,0,0"
+                Background="#EE0B111E"
+                BorderBrush="#334155"
+                BorderThickness="1.2"
+                CornerRadius="10"
                 Padding="10,6"
                 Cursor="Arrow">
+            <Border.Effect>
+                <DropShadowEffect Color="#000000" BlurRadius="16" ShadowDepth="3" Opacity="0.55"/>
+            </Border.Effect>
             <StackPanel Orientation="Horizontal">
-                <TextBlock Text="Пропорции:" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="12"/>
+                <TextBlock x:Name="LblAspect" Text="Пропорции:" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12"/>
                 <Button x:Name="BtnFree" Content="Свободно" Margin="2,0" Padding="8,4" FontSize="12" Click="OnPresetClick" Tag="Free"/>
                 <Button x:Name="Btn16x9" Content="16:9" Margin="2,0" Padding="8,4" FontSize="12" Click="OnPresetClick" Tag="Ratio16x9"/>
                 <Button x:Name="Btn9x16" Content="9:16" Margin="2,0" Padding="8,4" FontSize="12" Click="OnPresetClick" Tag="Ratio9x16"/>
                 <Button x:Name="Btn1x1" Content="1:1" Margin="2,0" Padding="8,4" FontSize="12" Click="OnPresetClick" Tag="Ratio1x1"/>
                 <Button x:Name="Btn4x3" Content="4:3" Margin="2,0" Padding="8,4" FontSize="12" Click="OnPresetClick" Tag="Ratio4x3"/>
 
-                <Border Width="1" Background="#475569" Margin="10,2"/>
+                <Border x:Name="ToolbarDivider" Width="1" Background="#334155" Margin="8,2"/>
+
+                <Button x:Name="BtnStartRecord"
+                        Background="{StaticResource RecordButtonGradient}"
+                        BorderThickness="0"
+                        Foreground="#FFFFFF"
+                        FontWeight="Bold"
+                        Margin="2,0"
+                        Padding="11,4"
+                        FontSize="12"
+                        ToolTip="Начать запись выбранной области сразу (Space)"
+                        Click="OnStartRecordingClick">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="8" Height="8" Fill="#FFFFFF" Margin="0,0,6,0"/>
+                        <TextBlock Text="Записать (Space)"/>
+                    </StackPanel>
+                </Button>
+
+                <Button x:Name="BtnRegionScreenshot"
+                        Content="📷 Скриншот"
+                        Background="#1E293B"
+                        BorderBrush="#334155"
+                        Margin="4,0,2,0"
+                        Padding="9,4"
+                        FontSize="12"
+                        ToolTip="Сделать скриншот выбранной области"
+                        Click="OnScreenshotClick"/>
 
                 <Button Content="Выбрать (Enter)" Background="#22C55E" Foreground="#052E16" FontWeight="Bold"
-                        Margin="2,0" Padding="10,4" FontSize="12" Click="OnConfirmClick"/>
-                <Button Content="Отмена (Esc)" Background="#475569"
+                        Margin="4,0,2,0" Padding="10,4" FontSize="12"
+                        ToolTip="Сохранить область и вернуться в окно настроек (Enter)"
+                        Click="OnConfirmClick"/>
+                <Button Content="Отмена (Esc)" Background="#334155"
                         Margin="4,0,0,0" Padding="10,4" FontSize="12" Click="OnCancelClick"/>
             </StackPanel>
         </Border>

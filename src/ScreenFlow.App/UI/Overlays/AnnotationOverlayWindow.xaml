@@ -7,34 +7,128 @@
         Topmost="True"
         ShowInTaskbar="False"
         ResizeMode="NoResize">
+    <Window.Resources>
+        <Style x:Key="ColorSwatchStyle" TargetType="Button">
+            <Setter Property="Width" Value="18"/>
+            <Setter Property="Height" Value="18"/>
+            <Setter Property="Margin" Value="2"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="9"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
     <Grid>
         <Canvas x:Name="DrawCanvas" Background="Transparent" Cursor="Pen"/>
 
-        <!-- Floating Annotation Toolbar -->
+        <!-- Compact Bandicam-style Vertical Floating Annotation Dock -->
         <Border x:Name="DrawToolbar"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Top"
-                Margin="0,18,0,0"
-                Background="#F00F172A"
-                BorderBrush="#334155"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                Margin="0,0,18,0"
+                Width="94"
+                Background="#F20B111E"
+                BorderBrush="#2E3C59"
                 BorderThickness="1.2"
                 CornerRadius="12"
-                Padding="10,7"
+                Padding="7"
                 Cursor="Arrow">
-            <StackPanel Orientation="Horizontal">
-                <Button Content="✏ Карандаш" Tag="Pencil" Padding="9,5" Margin="0,0,4,0" FontSize="12" Click="OnToolClick"/>
-                <Button Content="↗ Стрелка" Tag="Arrow" Padding="9,5" Margin="0,0,4,0" FontSize="12" Click="OnToolClick"/>
-                <Button Content="▢ Рамка" Tag="Rect" Padding="9,5" Margin="0,0,4,0" FontSize="12" Click="OnToolClick"/>
-                <Button Content="🖍 Маркер" Tag="Marker" Padding="9,5" Margin="0,0,4,0" FontSize="12" Click="OnToolClick"/>
-                <Button Content="T Текст" Tag="Text" Padding="9,5" Margin="0,0,4,0" FontSize="12" Click="OnToolClick"/>
-                <Button Content="▦ Блюр" Tag="Blur" Background="#1E3A8A" Padding="9,5" Margin="0,0,4,0" FontSize="12" Click="OnToolClick"
-                        ToolTip="Скрыть пароли/данные размытым прямоугольником"/>
-                <Button Content="⌫ Ластик" Tag="Eraser" Padding="9,5" Margin="0,0,6,0" FontSize="12" Click="OnToolClick"/>
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="ToolbarTranslate" X="0" Y="0"/>
+            </Border.RenderTransform>
+            <Border.Effect>
+                <DropShadowEffect Color="#000000" BlurRadius="18" ShadowDepth="4" Opacity="0.6"/>
+            </Border.Effect>
 
-                <CheckBox x:Name="ChkAutoFade" Content="Исчезать 3с" Foreground="#CBD5E1" VerticalAlignment="Center" Margin="4,0,8,0" FontSize="11.5"/>
+            <StackPanel>
+                <!-- Draggable Header -->
+                <Grid x:Name="ToolbarDragHandle"
+                      Background="Transparent"
+                      Cursor="SizeAll"
+                      Margin="0,0,0,6"
+                      MouseLeftButtonDown="OnToolbarDragStart"
+                      MouseMove="OnToolbarDragMove"
+                      MouseLeftButtonUp="OnToolbarDragEnd">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="⋮⋮ Рисуем" Foreground="#94A3B8" FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                    <Button Grid.Column="1" Content="✕" Width="20" Height="20" Padding="0" FontSize="10"
+                            Background="#1E293B" BorderBrush="#334155" Foreground="#CBD5E1"
+                            ToolTip="Закрыть режим рисования" Click="OnFinishDrawClick"/>
+                </Grid>
 
-                <Button Content="Очистить" Background="#7F1D1D" Padding="9,5" Margin="0,0,6,0" FontSize="12" Click="OnClearClick"/>
-                <Button Content="✓ Готово" Background="#10B981" Foreground="#052E16" FontWeight="Bold" Padding="10,5" FontSize="12" Click="OnFinishDrawClick"/>
+                <!-- 2-Column Tool Grid -->
+                <UniformGrid x:Name="ToolsGrid" Columns="2" Margin="0,0,0,6">
+                    <Button Tag="Pointer" Content="🖱" Height="30" Margin="2" Padding="0" FontSize="13"
+                            ToolTip="Курсор (управлять окнами под рисованием)" Click="OnToolClick"/>
+                    <Button Tag="Pencil" Content="✏" Height="30" Margin="2" Padding="0" FontSize="13"
+                            ToolTip="Карандаш" Click="OnToolClick"/>
+                    <Button Tag="Marker" Content="🖍" Height="30" Margin="2" Padding="0" FontSize="13"
+                            ToolTip="Полупрозрачный маркер" Click="OnToolClick"/>
+                    <Button Tag="Line" Content="╱" Height="30" Margin="2" Padding="0" FontSize="13" FontWeight="Bold"
+                            ToolTip="Прямая линия" Click="OnToolClick"/>
+                    <Button Tag="Arrow" Content="↗" Height="30" Margin="2" Padding="0" FontSize="14" FontWeight="Bold"
+                            ToolTip="Стрелка" Click="OnToolClick"/>
+                    <Button Tag="Rect" Content="▢" Height="30" Margin="2" Padding="0" FontSize="14"
+                            ToolTip="Прямоугольник" Click="OnToolClick"/>
+                    <Button Tag="Ellipse" Content="◯" Height="30" Margin="2" Padding="0" FontSize="13"
+                            ToolTip="Овал / Круг" Click="OnToolClick"/>
+                    <Button Tag="Text" Content="T" Height="30" Margin="2" Padding="0" FontSize="13" FontWeight="Bold"
+                            ToolTip="Текст (Enter завершает ввод)" Click="OnToolClick"/>
+                    <Button Tag="Number" Content="①" Height="30" Margin="2" Padding="0" FontSize="13"
+                            ToolTip="Нумерация шагов (1, 2, 3...)" Click="OnToolClick"/>
+                    <Button Tag="Blur" Content="▦" Height="30" Margin="2" Padding="0" FontSize="13"
+                            Background="#1E3A8A" ToolTip="Блюр (скрыть пароли и данные)" Click="OnToolClick"/>
+                    <Button Tag="Eraser" Content="⌫" Height="30" Margin="2" Padding="0" FontSize="13"
+                            ToolTip="Ластик (клик по элементу)" Click="OnToolClick"/>
+                    <Button Content="↶" Height="30" Margin="2" Padding="0" FontSize="14"
+                            ToolTip="Отменить последнее (Ctrl+Z)" Click="OnUndoClick"/>
+                </UniformGrid>
+
+                <!-- Clear & Auto-Fade -->
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Content="🗑" Height="26" Margin="2,0,4,0" Padding="0" FontSize="12"
+                            Background="#7F1D1D" BorderBrush="#991B1B"
+                            ToolTip="Очистить всё" Click="OnClearClick"/>
+                    <CheckBox x:Name="ChkAutoFade" Grid.Column="1" Content="3с" Foreground="#CBD5E1"
+                              VerticalAlignment="Center" FontSize="11"
+                              ToolTip="Авто-исчезновение рисунков через 3 сек"/>
+                </Grid>
+
+                <Border Height="1" Background="#1E293B" Margin="2,0,2,6"/>
+
+                <!-- Stroke Thickness Selector -->
+                <UniformGrid x:Name="ThicknessGrid" Columns="4" Margin="0,0,0,6">
+                    <Button Tag="2" Content="2" Height="22" Margin="1.5" Padding="0" FontSize="10" ToolTip="Тонкая (2 px)" Click="OnThicknessClick"/>
+                    <Button Tag="4" Content="4" Height="22" Margin="1.5" Padding="0" FontSize="10" ToolTip="Средняя (4 px)" Click="OnThicknessClick"/>
+                    <Button Tag="7" Content="7" Height="22" Margin="1.5" Padding="0" FontSize="10" ToolTip="Толстая (7 px)" Click="OnThicknessClick"/>
+                    <Button Tag="12" Content="12" Height="22" Margin="1.5" Padding="0" FontSize="10" ToolTip="Жирная (12 px)" Click="OnThicknessClick"/>
+                </UniformGrid>
+
+                <!-- Quick Color Palette (2x4) -->
+                <UniformGrid x:Name="ColorGrid" Columns="4" Margin="0,0,0,2">
+                    <Button Style="{StaticResource ColorSwatchStyle}" Tag="#EF4444" Background="#EF4444" BorderBrush="#FFFFFF" BorderThickness="1.5" Click="OnColorClick"/>
+                    <Button Style="{StaticResource ColorSwatchStyle}" Tag="#F97316" Background="#F97316" BorderBrush="#334155" BorderThickness="1" Click="OnColorClick"/>
+                    <Button Style="{StaticResource ColorSwatchStyle}" Tag="#FACC15" Background="#FACC15" BorderBrush="#334155" BorderThickness="1" Click="OnColorClick"/>
+                    <Button Style="{StaticResource ColorSwatchStyle}" Tag="#22C55E" Background="#22C55E" BorderBrush="#334155" BorderThickness="1" Click="OnColorClick"/>
+                    <Button Style="{StaticResource ColorSwatchStyle}" Tag="#38BDF8" Background="#38BDF8" BorderBrush="#334155" BorderThickness="1" Click="OnColorClick"/>
+                    <Button Style="{StaticResource ColorSwatchStyle}" Tag="#3B82F6" Background="#3B82F6" BorderBrush="#334155" BorderThickness="1" Click="OnColorClick"/>
+                    <Button Style="{StaticResource ColorSwatchStyle}" Tag="#A855F7" Background="#A855F7" BorderBrush="#334155" BorderThickness="1" Click="OnColorClick"/>
+                    <Button Style="{StaticResource ColorSwatchStyle}" Tag="#F8FAFC" Background="#F8FAFC" BorderBrush="#334155" BorderThickness="1" Click="OnColorClick"/>
+                </UniformGrid>
             </StackPanel>
         </Border>
     </Grid>

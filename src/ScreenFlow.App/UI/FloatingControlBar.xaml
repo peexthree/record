@@ -38,18 +38,36 @@
                        FontSize="15.5"
                        FontWeight="Bold"
                        VerticalAlignment="Center"
-                       Margin="0,0,10,0"/>
+                       Margin="0,0,8,0"/>
 
-            <controls:AnimatedEqualizer Margin="0,0,12,0"/>
+            <!-- Region Resolution Badge (Region mode only) -->
+            <Border x:Name="RegionSizeBadge"
+                    Visibility="Collapsed"
+                    Background="#1E293B"
+                    BorderBrush="#334155"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    Padding="7,3"
+                    Margin="0,0,8,0"
+                    VerticalAlignment="Center">
+                <TextBlock x:Name="RegionSizeText"
+                           Text="1280×720"
+                           Foreground="#38BDF8"
+                           FontFamily="Consolas"
+                           FontSize="11.5"
+                           FontWeight="SemiBold"/>
+            </Border>
+
+            <controls:AnimatedEqualizer x:Name="EqualizerControl" Margin="0,0,10,0"/>
 
             <!-- Pause / Resume -->
             <Button x:Name="BtnPause"
                     Content="⏸ Пауза"
                     Background="#1E293B"
                     BorderBrush="#334155"
-                    Padding="11,5"
+                    Padding="10,5"
                     FontSize="12"
-                    Margin="0,0,6,0"
+                    Margin="0,0,5,0"
                     Click="OnPauseClick"/>
 
             <!-- Move region (only enabled while paused in Region mode) -->
@@ -57,9 +75,9 @@
                     Content="✥ Рамка"
                     Background="#1E293B"
                     BorderBrush="#334155"
-                    Padding="11,5"
+                    Padding="10,5"
                     FontSize="12"
-                    Margin="0,0,6,0"
+                    Margin="0,0,5,0"
                     Visibility="Collapsed"
                     IsEnabled="False"
                     ToolTip="Переместить область захвата во время паузы"
@@ -70,19 +88,30 @@
                     Content="🎙 Вкл"
                     Background="#1E293B"
                     BorderBrush="#334155"
-                    Padding="11,5"
+                    Padding="10,5"
                     FontSize="12"
-                    Margin="0,0,6,0"
+                    Margin="0,0,5,0"
                     Click="OnMuteMicClick"/>
+
+            <!-- Quick Screenshot during recording -->
+            <Button x:Name="BtnScreenshot"
+                    Content="📷"
+                    Background="#1E293B"
+                    BorderBrush="#334155"
+                    Padding="9,5"
+                    FontSize="12"
+                    Margin="0,0,5,0"
+                    ToolTip="Сделать скриншот во время записи"
+                    Click="OnScreenshotClick"/>
 
             <!-- Draw / Annotations -->
             <Button x:Name="BtnDraw"
                     Content="✏ Рисовать"
                     Background="#1E293B"
                     BorderBrush="#334155"
-                    Padding="11,5"
+                    Padding="10,5"
                     FontSize="12"
-                    Margin="0,0,8,0"
+                    Margin="0,0,6,0"
                     Click="OnDrawClick"/>
 
             <!-- Stop -->
@@ -91,14 +120,25 @@
                     BorderThickness="0"
                     Foreground="#FFFFFF"
                     FontWeight="Bold"
-                    Padding="14,5"
+                    Padding="13,5"
                     FontSize="12"
+                    Margin="0,0,5,0"
                     Click="OnStopClick">
                 <StackPanel Orientation="Horizontal">
                     <Rectangle Width="9" Height="9" RadiusX="1.5" RadiusY="1.5" Fill="#FFFFFF" Margin="0,0,6,0"/>
                     <TextBlock Text="Стоп"/>
                 </StackPanel>
             </Button>
+
+            <!-- Collapse / Expand -->
+            <Button x:Name="BtnCollapse"
+                    Content="⌄"
+                    Background="#1E293B"
+                    BorderBrush="#334155"
+                    Padding="8,5"
+                    FontSize="12"
+                    ToolTip="Свернуть / развернуть панель"
+                    Click="OnCollapseClick"/>
         </StackPanel>
     </Border>
 

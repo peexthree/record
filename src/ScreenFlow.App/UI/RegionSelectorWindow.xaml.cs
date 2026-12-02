@@ -41,7 +41,16 @@ public partial class RegionSelectorWindow : Window
     private System.Windows.Point _startPoint;
     private System.Windows.Point _dragOffset;
 
+    public enum RegionSelectionAction
+    {
+        Cancel,
+        Confirm,
+        StartRecording,
+        TakeScreenshot
+    }
+
     public CaptureRegion? SelectedRegion { get; private set; }
+    public RegionSelectionAction ResultAction { get; private set; } = RegionSelectionAction.Cancel;
 
     public RegionSelectorWindow(CaptureRegion initialRegion, bool moveOnlyMode = false)
     {
@@ -50,6 +59,7 @@ public partial class RegionSelectorWindow : Window
         _virtualBounds = DpiHelper.GetVirtualScreenBounds();
 
         Loaded += OnLoaded;
+        ToolbarPanel.SizeChanged += (_, _) => PositionToolbar();
         KeyDown += OnKeyDown;
         MouseLeftButtonDown += OnMouseDown;
         MouseMove += OnMouseMove;
@@ -57,11 +67,15 @@ public partial class RegionSelectorWindow : Window
 
         if (_moveOnlyMode)
         {
+            LblAspect.Visibility = Visibility.Collapsed;
             BtnFree.Visibility = Visibility.Collapsed;
             Btn16x9.Visibility = Visibility.Collapsed;
             Btn9x16.Visibility = Visibility.Collapsed;
             Btn1x1.Visibility = Visibility.Collapsed;
             Btn4x3.Visibility = Visibility.Collapsed;
+            ToolbarDivider.Visibility = Visibility.Collapsed;
+            BtnStartRecord.Visibility = Visibility.Collapsed;
+            BtnRegionScreenshot.Visibility = Visibility.Collapsed;
             ResizeHandles.Visibility = Visibility.Collapsed;
         }
 
@@ -377,32 +391,70 @@ public partial class RegionSelectorWindow : Window
         var full = new RectangleGeometry(new Rect(0, 0, Width, Height));
         var hole = new RectangleGeometry(_selectionDip);
         DimOverlay.Data = new CombinedGeometry(GeometryCombineMode.Exclude, full, hole);
+
+        PositionToolbar();
+    }
+
+    private void PositionToolbar()
+    {
+        if (Width <= 0 || Height <= 0) return;
+
+        double tbW = ToolbarPanel.ActualWidth > 0 ? ToolbarPanel.ActualWidth : 680;
+        double tbH = ToolbarPanel.ActualHeight > 0 ? ToolbarPanel.ActualHeight : 42;
+        const double gap = 10;
+        const double margin = 8;
+
+        double left = _selectionDip.Left + (_selectionDip.Width - tbW) / 2.0;
+        left = Math.Clamp(left, margin, Math.Max(margin, Width - tbW - margin));
+
+        double top = _selectionDip.Bottom + gap;
+        if (top + tbH + margin > Height)
+        {
+            double above = _selectionDip.Top - tbH - gap;
+            top = above >= margin ? above : Math.Max(margin, Height - tbH - margin);
+        }
+
+        ToolbarPanel.Margin = new Thickness(left, top, 0, 0);
     }
 
     private void OnKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (e.Key == Key.Enter)
         {
-            Confirm();
+            FinalizeSelection(RegionSelectionAction.Confirm);
+        }
+        else if (e.Key == Key.Space && !_moveOnlyMode)
+        {
+            e.Handled = true;
+            FinalizeSelection(RegionSelectionAction.StartRecording);
         }
         else if (e.Key == Key.Escape)
         {
             SelectedRegion = null;
+            ResultAction = RegionSelectionAction.Cancel;
             DialogResult = false;
             Close();
         }
     }
 
-    private void OnConfirmClick(object sender, RoutedEventArgs e) => Confirm();
+    private void OnStartRecordingClick(object sender, RoutedEventArgs e) =>
+        FinalizeSelection(RegionSelectionAction.StartRecording);
+
+    private void OnScreenshotClick(object sender, RoutedEventArgs e) =>
+        FinalizeSelection(RegionSelectionAction.TakeScreenshot);
+
+    private void OnConfirmClick(object sender, RoutedEventArgs e) =>
+        FinalizeSelection(RegionSelectionAction.Confirm);
 
     private void OnCancelClick(object sender, RoutedEventArgs e)
     {
         SelectedRegion = null;
+        ResultAction = RegionSelectionAction.Cancel;
         DialogResult = false;
         Close();
     }
 
-    private void Confirm()
+    private void FinalizeSelection(RegionSelectionAction action)
     {
         int pxX = _virtualBounds.X + (int)Math.Round(_selectionDip.X * _dpiScale);
         int pxY = _virtualBounds.Y + (int)Math.Round(_selectionDip.Y * _dpiScale);
@@ -410,6 +462,7 @@ public partial class RegionSelectorWindow : Window
         int pxH = (int)Math.Round(_selectionDip.Height * _dpiScale);
 
         SelectedRegion = new CaptureRegion(pxX, pxY, pxW, pxH).NormalizeEven();
+        ResultAction = action;
         DialogResult = true;
         Close();
     }
